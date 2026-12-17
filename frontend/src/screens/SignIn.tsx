@@ -6,12 +6,13 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { setSessionToken } from "@/lib/api";
 
 const { Button, Input, Label } = UI;
 
 const { Search, Check, X, AlertCircle, CheckCircle } = Icons;
 
-const REGISTERED_EMAILS = ["susan.raya@quorq.ai", "mira.oyelaran@fastmail.com"];
 const LAST_EMAIL = "susan.raya@quorq.ai";
 const SIGNED_OUT_AT = "09:42";
 const HAIRLINE = "rgba(23, 23, 23, 0.12)";
@@ -29,10 +30,12 @@ export default function Screen() {
   const [notice, setNotice] = React.useState("signed-out");
 
   const alertRef = React.useRef(null);
-  const timers = React.useRef([]);
+  const mountedRef = React.useRef(true);
 
   React.useEffect(() => {
-    return () => timers.current.forEach((t) => clearTimeout(t));
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   React.useEffect(() => {
@@ -52,7 +55,7 @@ export default function Screen() {
     return next;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (busy) return;
     const next = validate();
@@ -62,18 +65,22 @@ export default function Screen() {
 
     setNotice(null);
     setStatus("submitting");
-    timers.current.push(
-      setTimeout(() => {
-        const known = REGISTERED_EMAILS.includes(email.trim().toLowerCase());
-        if (!known) {
-          setStatus("idle");
-          setFormError("Invalid email or password. Check both and try again.");
-          return;
-        }
-        setStatus("success");
-        timers.current.push(setTimeout(() => navigate("shelves"), 900));
-      }, 1100),
-    );
+
+    const { data, error } = await api.POST("/auth/signin", {
+      body: { email: email.trim(), password },
+    });
+
+    if (!mountedRef.current) return;
+
+    if (error) {
+      setStatus("idle");
+      setFormError(error.message || "Invalid email or password");
+      return;
+    }
+
+    setSessionToken(data.token);
+    setStatus("success");
+    navigate("shelves");
   }
 
   const fieldStyle = {

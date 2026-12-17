@@ -45,3 +45,21 @@ export const SignupOut = z
   })
   .openapi("SignupOut");
 export type SignupOut = z.infer<typeof SignupOut>;
+
+/** POST /auth/signin request body. */
+export const SigninIn = z
+  .object({
+    email: z.string().email().openapi({ example: "alice@example.com" }),
+    password: z.string().min(1).openapi({ example: "P@ssw0rd!" }),
+  })
+  .openapi("SigninIn");
+export type SigninIn = z.infer<typeof SigninIn>;
+
+/** POST /auth/signin success response: the opaque session token and the signed-in user. */
+export const SigninOut = z
+  .object({
+    token: z.string().openapi({ example: "opaque-session-token" }),
+    user: UserOut,
+  })
+  .openapi("SigninOut");
+export type SigninOut = z.infer<typeof SigninOut>;

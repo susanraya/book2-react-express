@@ -8,6 +8,9 @@
  */
 import { Router } from "express";
 
+import { ApiErrorOut, SigninIn, SigninOut } from "../api-models.js";
+import { InvalidCredentialsError, signin } from "../auth/service.js";
+import { ERR_INVALID_CREDENTIALS, ERR_VALIDATION } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { notImplemented } from "../stubs.js";
 
@@ -20,10 +23,46 @@ registry.registerPath({
   operationId: "post_auth_signin",
   summary:
     "Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: SigninIn } } },
+  },
+  responses: {
+    200: {
+      description: "Signed in",
+      content: { "application/json": { schema: SigninOut } },
+    },
+    400: {
+      description: ERR_VALIDATION.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    401: {
+      description: ERR_INVALID_CREDENTIALS.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
-router.post("/auth/signin", (_req, res) => {
-  res.json(notImplemented("POST /auth/signin"));
+router.post("/auth/signin", (req, res) => {
+  const parsed = SigninIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? ERR_VALIDATION.message;
+    res.status(ERR_VALIDATION.status).json({ code: ERR_VALIDATION.code, message });
+    return;
+  }
+
+  signin(parsed.data)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof InvalidCredentialsError) {
+        res.status(ERR_INVALID_CREDENTIALS.status).json({
+          code: ERR_INVALID_CREDENTIALS.code,
+          message: ERR_INVALID_CREDENTIALS.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** End the current session by revoking its token server-side. */

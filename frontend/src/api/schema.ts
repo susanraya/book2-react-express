@@ -147,7 +147,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SignupOut: {
+        SigninOut: {
             /** @example opaque-session-token */
             token: string;
             user: components["schemas"]["UserOut"];
@@ -166,6 +166,20 @@ export interface components {
             code: string;
             /** @example email is required */
             message: string;
+        };
+        SigninIn: {
+            /**
+             * Format: email
+             * @example alice@example.com
+             */
+            email: string;
+            /** @example P@ssw0rd! */
+            password: string;
+        };
+        SignupOut: {
+            /** @example opaque-session-token */
+            token: string;
+            user: components["schemas"]["UserOut"];
         };
         SignupIn: {
             /**
@@ -192,17 +206,37 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SigninIn"];
+            };
+        };
         responses: {
-            /** @description Not implemented yet */
+            /** @description Signed in */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["SigninOut"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
+                };
+            };
+            /** @description Invalid email or password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
                 };
             };
         };

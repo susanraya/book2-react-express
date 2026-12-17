@@ -1,30 +1,37 @@
 /**
- * Signup logic: validates the body, checks for an existing account, hashes the
- * password, creates the user, and issues an opaque session token.
+ * Signup and signin logic: validates the body, checks stored users, hashes or verifies
+ * the password, and issues an opaque session token on success.
  *
- * Sessions are kept in memory only (no email verification, no recovery, per NFR-006):
- * a token maps to a user id until the process restarts. That is enough for this story
- * and for `GET /auth/me` to recognise the token this endpoint returns.
+ * Sign-in never reveals whether the email was unknown or the password was wrong (NFR-004):
+ * both cases throw the same InvalidCredentialsError.
  */
 import { randomUUID } from "node:crypto";
 
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 
-import { type SignupIn, type SignupOut } from "../api-models.js";
+import { type SigninIn, type SigninOut, type SignupIn, type SignupOut } from "../api-models.js";
 import { db } from "../db.js";
-import { ERR_EMAIL_ALREADY_REGISTERED } from "../errors.js";
+import { ERR_EMAIL_ALREADY_REGISTERED, ERR_INVALID_CREDENTIALS } from "../errors.js";
 import { users } from "../schema.js";
+import { createSession } from "./session.js";
+
+export { createSession, userIdForToken } from "./session.js";
 
 const BCRYPT_ROUNDS = 10;
-
-/** In-memory session store: token -> user id. Cleared when the process restarts. */
-const sessions = new Map<string, string>();
 
 export class EmailAlreadyRegisteredError extends Error {
   constructor() {
     super(ERR_EMAIL_ALREADY_REGISTERED.message);
     this.name = "EmailAlreadyRegisteredError";
+  }
+}
+
+/** Thrown by signin for an unknown email or a wrong password: never reveals which. */
+export class InvalidCredentialsError extends Error {
+  constructor() {
+    super(ERR_INVALID_CREDENTIALS.message);
+    this.name = "InvalidCredentialsError";
   }
 }
 
@@ -50,14 +57,27 @@ export async function signup(input: SignupIn): Promise<SignupOut> {
   return { token, user: { id: created.id, email: created.email } };
 }
 
-/** Starts a new session for a user id and returns its opaque token. */
-export function createSession(userId: string): string {
-  const token = randomUUID();
-  sessions.set(token, userId);
-  return token;
-}
+/**
+ * Verifies a validated signin body against the stored account and issues a session, or
+ * throws InvalidCredentialsError for an unknown email or a wrong password -- the same
+ * error either way, so the response never reveals which was the problem.
+ */
+export async function signin(input: SigninIn): Promise<SigninOut> {
+  const database = await db();
+  const email = input.email.toLowerCase();
 
-/** The user id a session token identifies, or undefined when the token is unknown. */
-export function userIdForToken(token: string): string | undefined {
-  return sessions.get(token);
+  const [account] = await database.select().from(users).where(eq(users.email, email)).limit(1);
+
+  // Always hash against something, known account or not, so the response time does not
+  // itself reveal whether the email was registered.
+  const hashToCompare = account?.passwordHash ?? (await bcrypt.hash(input.password, BCRYPT_ROUNDS));
+  const matches = await bcrypt.compare(input.password, hashToCompare);
+
+  if (!account || !matches) {
+    throw new InvalidCredentialsError();
+  }
+
+  const token = createSession(account.id);
+
+  return { token, user: { id: account.id, email: account.email } };
 }

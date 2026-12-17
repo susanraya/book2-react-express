@@ -18,3 +18,10 @@ export const ERR_VALIDATION = {
   code: "VALIDATION_ERROR",
   message: "Validation failed",
 } as const;
+
+/** POST /auth/signin: the email is unknown or the password is wrong. Never reveals which. */
+export const ERR_INVALID_CREDENTIALS = {
+  status: 401,
+  code: "INVALID_CREDENTIALS",
+  message: "Invalid email or password",
+} as const;

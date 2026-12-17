@@ -6,7 +6,7 @@
   },
   "components": {
     "schemas": {
-      "SignupOut": {
+      "SigninOut": {
         "type": "object",
         "properties": {
           "token": {
@@ -57,6 +57,41 @@
           "message"
         ]
       },
+      "SigninIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "alice@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "example": "P@ssw0rd!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignupOut": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "opaque-session-token"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "token",
+          "user"
+        ]
+      },
       "SignupIn": {
         "type": "object",
         "properties": {
@@ -84,16 +119,42 @@
       "post": {
         "operationId": "post_auth_signin",
         "summary": "Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SigninIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "Signed in",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/SigninOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid email or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }
