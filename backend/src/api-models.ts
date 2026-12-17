@@ -100,3 +100,19 @@ export const ShelfOut = z
   })
   .openapi("ShelfOut");
 export type ShelfOut = z.infer<typeof ShelfOut>;
+
+/** GET /shelves success response: the signed-in user's shelves, by name. */
+export const ShelvesOut = z
+  .object({
+    shelves: z.array(ShelfOut),
+  })
+  .openapi("ShelvesOut");
+export type ShelvesOut = z.infer<typeof ShelvesOut>;
+
+/** DELETE /shelves/:shelfId success response: confirms the shelf (and its books) were deleted. */
+export const ShelfDeleteOut = z
+  .object({
+    deleted: z.boolean().openapi({ example: true }),
+  })
+  .openapi("ShelfDeleteOut");
+export type ShelfDeleteOut = z.infer<typeof ShelfDeleteOut>;

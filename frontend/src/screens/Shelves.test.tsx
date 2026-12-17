@@ -7,13 +7,21 @@ import { api } from "@/api/client";
 import { getSessionToken, setSessionToken } from "@/lib/api";
 
 vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn() },
+  api: { GET: vi.fn(), POST: vi.fn(), DELETE: vi.fn() },
 }));
 
 const navigateMock = vi.fn();
 vi.mock("@/lib/navigate", () => ({
   useNavigate: () => navigateMock,
 }));
+
+function mockShelvesList(shelves: Array<{ id: string; name: string }>) {
+  vi.mocked(api.GET).mockResolvedValue({
+    data: { shelves },
+    error: undefined,
+    response: new Response(),
+  } as never);
+}
 
 function renderScreen() {
   return render(
@@ -23,11 +31,50 @@ function renderScreen() {
   );
 }
 
-describe("Shelves screen - create shelf", () => {
+describe("My Shelves screen - listing shelves", () => {
   beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
     vi.mocked(api.POST).mockReset();
     navigateMock.mockReset();
     setSessionToken(crypto.randomUUID());
+  });
+
+  it("[AC-020] lists each owned shelf by name", async () => {
+    mockShelvesList([
+      { id: "sh_1", name: "To read in 2027" },
+      { id: "sh_2", name: "Fiction" },
+    ]);
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
+    await waitFor(() => {
+      expect(screen.getByText("To read in 2027")).toBeInTheDocument();
+      expect(screen.getByText("Fiction")).toBeInTheDocument();
+    });
+  });
+
+  it("[AC-021] shows an empty state inviting shelf creation when there are no shelves", async () => {
+    mockShelvesList([]);
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("Nothing on the shelves yet")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Name your first shelf" })).toBeInTheDocument();
+  });
+});
+
+describe("Shelves screen - create shelf", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+    navigateMock.mockReset();
+    setSessionToken(crypto.randomUUID());
+    mockShelvesList([]);
   });
 
   it("[AC-016] creates a shelf and shows it in the list on success", async () => {
@@ -38,6 +85,9 @@ describe("Shelves screen - create shelf", () => {
     } as never);
 
     renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
     fireEvent.change(screen.getByLabelText("Shelf name"), {
       target: { value: "Fiction" },
     });
@@ -59,6 +109,9 @@ describe("Shelves screen - create shelf", () => {
     } as never);
 
     renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
     fireEvent.change(screen.getByLabelText("Shelf name"), {
       target: { value: "Fiction" },
     });
@@ -71,8 +124,11 @@ describe("Shelves screen - create shelf", () => {
     });
   });
 
-  it("[AC-018] indicates the name may be at most 100 characters and does not call the API", () => {
+  it("[AC-018] indicates the name may be at most 100 characters and does not call the API", async () => {
     renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
     const longName = "a".repeat(101);
     fireEvent.change(screen.getByLabelText("Shelf name"), {
       target: { value: longName },
@@ -85,8 +141,11 @@ describe("Shelves screen - create shelf", () => {
     expect(api.POST).not.toHaveBeenCalled();
   });
 
-  it("[AC-019] indicates a name is required and does not call the API", () => {
+  it("[AC-019] indicates a name is required and does not call the API", async () => {
     renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
     fireEvent.click(screen.getByRole("button", { name: "Create shelf" }));
 
     expect(screen.getByText("A name is required.")).toBeInTheDocument();
@@ -94,11 +153,98 @@ describe("Shelves screen - create shelf", () => {
   });
 });
 
+describe("Shelves screen - delete shelf", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+    navigateMock.mockReset();
+    setSessionToken(crypto.randomUUID());
+  });
+
+  it("[AC-022] deletes a shelf that contains books and it no longer appears in the list", async () => {
+    mockShelvesList([
+      { id: "sh_1", name: "Fiction" },
+      { id: "sh_2", name: "Nonfiction" },
+    ]);
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: { id: "sh_1" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => {
+      expect(screen.getByText("Fiction")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete the shelf Fiction" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete shelf" }));
+
+    await waitFor(() => {
+      expect(api.DELETE).toHaveBeenCalledWith("/shelves/sh_1");
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Fiction")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Nonfiction")).toBeInTheDocument();
+    expect(screen.getByText("Deleted “Fiction”.")).toBeInTheDocument();
+  });
+
+  it("[AC-023] deletes an empty shelf and it is removed from the list", async () => {
+    mockShelvesList([{ id: "sh_3", name: "Empty shelf" }]);
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: { id: "sh_3" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => {
+      expect(screen.getByText("Empty shelf")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete the shelf Empty shelf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete shelf" }));
+
+    await waitFor(() => {
+      expect(api.DELETE).toHaveBeenCalledWith("/shelves/sh_3");
+    });
+    await waitFor(() => {
+      expect(screen.getByText("Nothing on the shelves yet")).toBeInTheDocument();
+    });
+  });
+
+  it("[AC-022] keeps the shelf and reports the error when the delete call fails", async () => {
+    mockShelvesList([{ id: "sh_1", name: "Fiction" }]);
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: undefined,
+      error: { code: "SHELF_NOT_FOUND", message: "Not found" },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => {
+      expect(screen.getByText("Fiction")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete the shelf Fiction" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete shelf" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("“Fiction” could not be deleted. Try again.")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Fiction")).toBeInTheDocument();
+  });
+});
+
 describe("Shelves screen - sign out", () => {
   beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
     vi.mocked(api.POST).mockReset();
     navigateMock.mockReset();
     setSessionToken(crypto.randomUUID());
+    mockShelvesList([]);
   });
 
   it("[AC-006] ends the session and returns to the sign-in page", async () => {
@@ -109,6 +255,9 @@ describe("Shelves screen - sign out", () => {
     } as never);
 
     renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => {
@@ -124,6 +273,9 @@ describe("Shelves screen - sign out", () => {
     vi.mocked(api.POST).mockRejectedValue(new Error("network down"));
 
     renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => {

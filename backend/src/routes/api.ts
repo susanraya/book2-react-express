@@ -11,6 +11,7 @@ import { Router, type Request, type Response } from "express";
 import {
   ApiErrorOut,
   AuthMeOut,
+  ShelfDeleteOut,
   ShelfIn,
   ShelfOut,
   SigninIn,
@@ -29,11 +30,17 @@ import {
 import {
   ERR_INVALID_CREDENTIALS,
   ERR_SHELF_NAME_TAKEN,
+  ERR_SHELF_NOT_FOUND,
   ERR_UNAUTHENTICATED,
   ERR_VALIDATION,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
-import { createShelf, ShelfNameTakenError } from "../shelves/service.js";
+import {
+  createShelf,
+  deleteShelf,
+  ShelfNameTakenError,
+  ShelfNotFoundError,
+} from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
@@ -44,7 +51,7 @@ export const router = Router();
  * undefined; a handler that gets undefined back must not do anything else with the
  * response. Otherwise it returns the signed-in user's id.
  */
-function requireSession(req: Request, res: Response): string | undefined {
+export function requireSession(req: Request, res: Response): string | undefined {
   const token = bearerToken(req.header("authorization"));
   const userId = token ? userIdForToken(token) : undefined;
   if (!userId) {
@@ -179,19 +186,6 @@ router.get("/auth/me", (req, res) => {
     });
 });
 
-/** List the signed-in user's shelves by name. */
-registry.registerPath({
-  method: "get",
-  path: "/shelves",
-  operationId: "get_shelves",
-  summary: "List the signed-in user's shelves by name.",
-  responses: stubResponses,
-});
-router.get("/shelves", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("GET /shelves"));
-});
-
 /** Create a shelf with a name up to 100 characters, unique per user. */
 registry.registerPath({
   method: "post",
@@ -254,11 +248,39 @@ registry.registerPath({
   operationId: "delete_shelves_shelfid",
   summary:
     "Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The shelf (and its books) were deleted",
+      content: { "application/json": { schema: ShelfDeleteOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.delete("/shelves/:shelfId", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("DELETE /shelves/:shelfId"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  deleteShelf(userId, req.params.shelfId)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ShelfNotFoundError) {
+        res.status(ERR_SHELF_NOT_FOUND.status).json({
+          code: ERR_SHELF_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** List books on a shelf the user owns, newest-first, with title, author, and read status. */

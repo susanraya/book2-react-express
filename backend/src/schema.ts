@@ -4,7 +4,7 @@
  * `db()` creates every table exported from this module the first time it connects.
  * There are no migrations, so never alter or drop a table here.
  */
-import { pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, uuid } from "drizzle-orm/pg-core";
 
 /** A registered account. The password is never stored in plain text, only its hash. */
 export const users = pgTable("users", {
@@ -24,4 +24,19 @@ export const shelves = pgTable("shelves", {
     .notNull()
     .references(() => users.id),
   name: text("name").notNull(),
+});
+
+/**
+ * A book on a shelf. Deleted along with its shelf (US-009): `deleteShelf` removes the
+ * shelf's books before the shelf itself, since the hand-rolled `CREATE TABLE` in `db.ts`
+ * does not emit `ON DELETE CASCADE`.
+ */
+export const books = pgTable("books", {
+  id: uuid("id").primaryKey(),
+  shelfId: uuid("shelf_id")
+    .notNull()
+    .references(() => shelves.id),
+  title: text("title").notNull(),
+  author: text("author").notNull(),
+  read: boolean("read").notNull().default(false),
 });

@@ -193,6 +193,10 @@ export interface components {
             /** @example Fiction */
             name: string;
         };
+        ShelfDeleteOut: {
+            /** @example true */
+            deleted: boolean;
+        };
         SignupOut: {
             /** @example opaque-session-token */
             token: string;
@@ -206,6 +210,9 @@ export interface components {
             email: string;
             /** @example P@ssw0rd! */
             password: string;
+        };
+        ShelvesOut: {
+            shelves: components["schemas"]["ShelfOut"][];
         };
     };
     responses: never;
@@ -325,15 +332,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description The signed-in user's shelves */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelvesOut"];
+                };
+            };
+            /** @description No signed-in user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
                 };
             };
         };
@@ -398,15 +412,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description The shelf (and its books) were deleted */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelfDeleteOut"];
+                };
+            };
+            /** @description No signed-in user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
+                };
+            };
+            /** @description Shelf not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
                 };
             };
         };

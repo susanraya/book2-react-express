@@ -130,6 +130,18 @@
           "name"
         ]
       },
+      "ShelfDeleteOut": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -163,6 +175,20 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "ShelvesOut": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShelfOut"
+            }
+          }
+        },
+        "required": [
+          "shelves"
         ]
       }
     },
@@ -273,25 +299,6 @@
       }
     },
     "/shelves": {
-      "get": {
-        "operationId": "get_shelves",
-        "summary": "List the signed-in user's shelves by name.",
-        "responses": {
-          "200": {
-            "description": "Not implemented yet",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "operationId": "post_shelves",
         "summary": "Create a shelf with a name up to 100 characters, unique per user.",
@@ -346,6 +353,32 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "get_shelves",
+        "summary": "List the signed-in user's shelves by name.",
+        "responses": {
+          "200": {
+            "description": "The signed-in user's shelves",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelvesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/shelves/:shelfId": {
@@ -354,14 +387,31 @@
         "summary": "Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The shelf (and its books) were deleted",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/ShelfDeleteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }

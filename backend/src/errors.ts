@@ -39,3 +39,10 @@ export const ERR_SHELF_NAME_TAKEN = {
   code: "SHELF_NAME_TAKEN",
   message: "A shelf with this name already exists",
 } as const;
+
+/** DELETE /shelves/:shelfId: no shelf with this id is owned by the signed-in user. */
+export const ERR_SHELF_NOT_FOUND = {
+  status: 404,
+  code: "SHELF_NOT_FOUND",
+  message: "Shelf not found",
+} as const;
