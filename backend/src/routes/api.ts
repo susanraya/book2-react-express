@@ -30,9 +30,10 @@ import {
   UnauthenticatedError,
   userIdForToken,
 } from "../auth/service.js";
-import { addBook, listBooks } from "../books/service.js";
+import { addBook, listBooks, ShelfFullError } from "../books/service.js";
 import {
   ERR_INVALID_CREDENTIALS,
+  ERR_SHELF_FULL,
   ERR_SHELF_NAME_TAKEN,
   ERR_SHELF_NOT_FOUND,
   ERR_UNAUTHENTICATED,
@@ -356,6 +357,10 @@ registry.registerPath({
       description: ERR_SHELF_NOT_FOUND.message,
       content: { "application/json": { schema: ApiErrorOut } },
     },
+    409: {
+      description: ERR_SHELF_FULL.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
   },
 });
 router.post("/shelves/:shelfId/books", (req, res) => {
@@ -377,6 +382,13 @@ router.post("/shelves/:shelfId/books", (req, res) => {
       if (error instanceof ShelfNotFoundError) {
         res.status(ERR_SHELF_NOT_FOUND.status).json({
           code: ERR_SHELF_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      if (error instanceof ShelfFullError) {
+        res.status(ERR_SHELF_FULL.status).json({
+          code: ERR_SHELF_FULL.code,
           message: error.message,
         });
         return;

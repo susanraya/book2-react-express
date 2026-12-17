@@ -7,6 +7,7 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { DataForm } from "@/blocks";
+import { api } from "@/api/client";
 
 const { Button, Input, Label, Badge, Tabs, Empty } = UI;
 
@@ -85,6 +86,8 @@ export default function Screen() {
   const [synced, setSynced] = React.useState("today at 09:42");
   const [attempts, setAttempts] = React.useState(0);
   const [newId, setNewId] = React.useState(null);
+  const [addError, setAddError] = React.useState("");
+  const [serverFull, setServerFull] = React.useState(false);
   const timer = React.useRef(null);
   const formRef = React.useRef(null);
 
@@ -112,19 +115,47 @@ export default function Screen() {
     }, 650);
   };
 
-  const full = books.length >= MAX_BOOKS_PER_SHELF;
+  const full = books.length >= MAX_BOOKS_PER_SHELF || serverFull;
   const readCount = books.filter((b) => b.is_read).length;
 
-  const addBook = (values) => {
+  // AC-024, AC-025, AC-026: the book is only added once POST /shelves/:shelfId/books
+  // confirms it. A missing title or author never reaches the server (DataForm's own
+  // validation stops it and names both fields as required); a full shelf (409) and any
+  // other failure are reported instead of being added locally.
+  const addBook = async (values) => {
     const title = String(values.title || "").trim();
     const author = String(values.author || "").trim();
-    if (!title || !author || full) return;
-    const id = "bk_" + Date.now();
-    setBooks([{ id, title, author, is_read: false, added: "Just now" }, ...books]);
-    setNewId(id);
+    setAddError("");
+    if (!title || !author) {
+      setAddError("Title and author are both required.");
+      return;
+    }
+    const { data, error, response } = await api.POST(`/shelves/${SHELF.id}/books` as never, {
+      body: { title, author },
+    });
+    if (error) {
+      if (response && response.status === 409) {
+        setServerFull(true);
+        setAddError("This shelf is full. Delete a book to make room, or start another shelf.");
+      } else {
+        setAddError(error.message || "Title and author are both required.");
+      }
+      return;
+    }
+    setBooks([
+      {
+        id: data.id,
+        title: data.title,
+        author: data.author,
+        is_read: data.read,
+        added: "Just now",
+      },
+      ...books,
+    ]);
+    setNewId(data.id);
     setTab("all");
     setQuery("");
-    setMessage("Added " + title + " to " + SHELF.name + ".");
+    setMessage("Added " + data.title + " to " + SHELF.name + ".");
   };
 
   const toggle = (b) => {
@@ -267,6 +298,11 @@ export default function Screen() {
             </div>
           ) : (
             <div className="mt-4 border p-6" style={{ borderColor: LINE, borderRadius: R }}>
+              {addError ? (
+                <p role="alert" className="mb-4" style={{ fontSize: 14, color: FG }}>
+                  {addError}
+                </p>
+              ) : null}
               <DataForm
                 fields={[
                   {
@@ -278,7 +314,6 @@ export default function Screen() {
                   { key: "author", label: "Author", required: true, placeholder: "W. G. Sebald" },
                 ]}
                 submitLabel="Add to shelf"
-                successMessage={"Added to " + SHELF.name + ". It starts as not read."}
                 onSubmit={addBook}
               />
               <p className="mt-4" style={{ fontSize: 13, color: MUTED }}>

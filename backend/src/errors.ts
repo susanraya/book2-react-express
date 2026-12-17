@@ -46,3 +46,10 @@ export const ERR_SHELF_NOT_FOUND = {
   code: "SHELF_NOT_FOUND",
   message: "Shelf not found",
 } as const;
+
+/** POST /shelves/:shelfId/books: the shelf already holds MAX_BOOKS_PER_SHELF books. */
+export const ERR_SHELF_FULL = {
+  status: 409,
+  code: "SHELF_FULL",
+  message: "Shelf is full",
+} as const;

@@ -142,6 +142,66 @@
           "deleted"
         ]
       },
+      "BooksOut": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookOut"
+            }
+          }
+        },
+        "required": [
+          "books"
+        ]
+      },
+      "BookOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "f3b1c2d4-0000-4000-8000-000000000001"
+          },
+          "title": {
+            "type": "string",
+            "example": "Dune"
+          },
+          "author": {
+            "type": "string",
+            "example": "Frank Herbert"
+          },
+          "read": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "author",
+          "read"
+        ]
+      },
+      "BookIn": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Dune"
+          },
+          "author": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Frank Herbert"
+          }
+        },
+        "required": [
+          "title",
+          "author"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -425,14 +485,31 @@
         "summary": "List books on a shelf the user owns, newest-first, with title, author, and read status.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The shelf's books",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/BooksOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }
@@ -442,16 +519,62 @@
       "post": {
         "operationId": "post_shelves_shelfid_books",
         "summary": "Add a book with required title and author; starts not-read. Rejected when the shelf is full.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookIn"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Not implemented yet",
+          "201": {
+            "description": "The new book",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Shelf is full",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }
