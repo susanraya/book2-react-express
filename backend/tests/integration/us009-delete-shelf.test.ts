@@ -33,13 +33,13 @@ describe("US-009 delete a shelf and its books", () => {
       .post(`/shelves/${shelfId}/books`)
       .set("Authorization", `Bearer ${tok}`)
       .send({ title: "Dune", author: "Frank Herbert" });
-    expect(firstBook.status).toBe(200);
+    expect(firstBook.status).toBe(201);
 
     const secondBook = await request(app)
       .post(`/shelves/${shelfId}/books`)
       .set("Authorization", `Bearer ${tok}`)
       .send({ title: "1984", author: "George Orwell" });
-    expect(secondBook.status).toBe(200);
+    expect(secondBook.status).toBe(201);
 
     const listBefore = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listBefore.status).toBe(200);
