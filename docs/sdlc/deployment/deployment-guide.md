@@ -7,7 +7,11 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| SPA Host | React static site (S3 + CloudFront) | Static assets | CDN edge cache | dev |
+| API Server | Express API on Elastic Beanstalk / small EC2 | Node.js 22 | Single small instance (modest personal traffic) | dev |
+| Database | Amazon RDS for PostgreSQL 16 | PostgreSQL 16 | Single small instance (db.t4g.micro), encryption at rest enabled | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +19,12 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_SPA_Host["SPA Host<br/>React static site (S3 + CloudFront)"]
+  n_API_Server["API Server<br/>Express API on Elastic Beanstalk / small EC2"]
+  n_Database["Database<br/>Amazon RDS for PostgreSQL 16"]
+  n_SPA_Host -->|"HTTPS"| n_API_Server
+  n_API_Server -->|"PostgreSQL/TLS"| n_Database
+```
 <!-- sdlc:auto:end topology -->
