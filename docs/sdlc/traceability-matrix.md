@@ -9,10 +9,10 @@ Built from recorded links, not written by a model: requirement key → plan item
 <!-- sdlc:auto:start matrix -->
 | Requirement | Epic | Title | Plan items | Sprint | Design | Code | Commits | Ticket | Test step | Tests | Result | AC tests | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| US-001 | EPIC-001 | Sign up with email and password | US-001 | 1 | POST /auth/signup, api, db, users | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-002 | EPIC-001 | Sign in | US-002 | 1 | POST /auth/signin, api, db, sessions, users | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-003 | EPIC-001 | Sign out | US-003 | 1 | POST /auth/signout, api, sessions | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-004 | EPIC-001 | Signed-out visitors see only the sign-in page | US-004 | 1 | GET /auth/me, api, sessions, web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-001 | EPIC-001 | Sign up with email and password | US-001 | 1 | POST /auth/signup, api, db, users | backend/src/api-models.ts, backend/src/app.ts, backend/src/auth/service.ts, backend/src/errors.ts, backend/src/routes/api.ts +29 more | 8ee9da5 | delivered | succeeded | 0 | No tests | 0/3 tested · 0/3 passing | 5c9a127fccb4 |
+| US-002 | EPIC-001 | Sign in | US-002 | 1 | POST /auth/signin, api, db, sessions, users | backend/src/api-models.ts, backend/src/auth/service.ts, backend/src/auth/session.ts, backend/src/errors.ts, backend/src/routes/api.ts +6 more | eccd23d | delivered | succeeded | 0 | No tests | 0/2 tested · 0/2 passing | 5c9a127fccb4 |
+| US-003 | EPIC-001 | Sign out | US-003 | 1 | POST /auth/signout, api, sessions | backend/src/api-models.ts, backend/src/auth/service.ts, backend/src/auth/session.ts, backend/src/routes/api.ts, backend/tests/integration/us003-signout.test.ts +6 more | 20322da | delivered | succeeded | 0 | No tests | 0/2 tested · 0/2 passing | 5c9a127fccb4 |
+| US-004 | EPIC-001 | Signed-out visitors see only the sign-in page | US-004 | 1 | GET /auth/me, api, sessions, web | backend/src/api-models.ts, backend/src/auth/service.ts, backend/src/auth/session.ts, backend/src/errors.ts, backend/src/routes/api.ts +8 more | 196cee4 | delivered | succeeded | 0 | No tests | 0/2 tested · 0/2 passing | 5c9a127fccb4 |
 | US-005 | EPIC-001 | Session security outcomes | US-005 | 4 | api, db, sessions, users | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
 | US-006 | EPIC-002 | See and change only my own data | US-006 | 4 | api, books, db, shelves | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
 | US-007 | EPIC-003 | Create a shelf | US-007 | 2 | POST /shelves, api, db, shelves | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
