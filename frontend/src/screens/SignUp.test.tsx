@@ -91,4 +91,29 @@ describe("SignUp screen", () => {
     expect(screen.queryByText("Account made")).not.toBeInTheDocument();
     expect(getSessionToken()).toBeNull();
   });
+
+  it("[AC-037] never presents a payment, billing, or subscription step", async () => {
+    vi.mocked(api.POST).mockResolvedValue({
+      data: {
+        token: "test-session-token",
+        user: { id: "user-1", email: "new.reader@example.com" },
+      },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen();
+    fillForm("new.reader@example.com", "a-great-password");
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Account made")).toBeInTheDocument();
+
+    const body = document.body.textContent ?? "";
+    expect(body).not.toMatch(
+      /(?<!no )(?:payment|billing|subscription|credit card|upgrade|checkout|trial)/i,
+    );
+    expect(
+      screen.queryByRole("button", { name: /subscribe|upgrade|pay|checkout/i }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -361,3 +361,58 @@ describe("Shelves screen - responsive layout", () => {
     expect(screen.getByRole("button", { name: "Delete shelf" })).toBeInTheDocument();
   });
 });
+
+describe("Shelves screen - no payment features", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+    navigateMock.mockReset();
+    setSessionToken(crypto.randomUUID());
+  });
+
+  it("[AC-037] never presents a payment, billing, or subscription step or messaging", async () => {
+    mockShelvesList([
+      { id: "sh_1", name: "Fiction" },
+      { id: "sh_2", name: "Nonfiction" },
+    ]);
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("Fiction")).toBeInTheDocument();
+    });
+
+    const body = document.body.textContent ?? "";
+    expect(body).not.toMatch(
+      /(?<!no )(?:payment|billing|subscription|credit card|upgrade|checkout|trial)/i,
+    );
+    expect(
+      screen.queryByRole("button", { name: /subscribe|upgrade|pay|checkout/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("[AC-037] never presents a payment, billing, or subscription step when creating a shelf", async () => {
+    mockShelvesList([]);
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { id: "sh_new_1", name: "Fiction" },
+      error: undefined,
+      response: new Response(null, { status: 201 }),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
+    fireEvent.change(screen.getByLabelText("Shelf name"), { target: { value: "Fiction" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Fiction").length).toBeGreaterThan(0);
+    });
+
+    const body = document.body.textContent ?? "";
+    expect(body).not.toMatch(
+      /(?<!no )(?:payment|billing|subscription|credit card|upgrade|checkout|trial)/i,
+    );
+  });
+});
