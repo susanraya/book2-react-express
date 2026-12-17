@@ -46,3 +46,11 @@ export const ERR_SHELF_NOT_FOUND = {
   code: "SHELF_NOT_FOUND",
   message: "Shelf not found",
 } as const;
+
+/** PATCH /books/:bookId, DELETE /books/:bookId: no book with this id is owned (through
+ * its shelf) by the signed-in user. */
+export const ERR_BOOK_NOT_FOUND = {
+  status: 404,
+  code: "BOOK_NOT_FOUND",
+  message: "Book not found",
+} as const;
