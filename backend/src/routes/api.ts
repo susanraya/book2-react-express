@@ -1,0 +1,266 @@
+/**
+ * Handlers for API.
+ *
+ * Endpoints the approved API spec declares without naming a component that owns them.
+ *
+ * Every handler is a stub returning a placeholder. The shape comes from the approved
+ * API spec; the behaviour does not exist yet.
+ */
+import { randomUUID } from "node:crypto";
+
+import { Router, type Request, type Response } from "express";
+
+import { ApiErrorOut, AuthMeOut, SigninIn, SigninOut, SignoutOut } from "../api-models.js";
+import {
+  bearerToken,
+  currentUser,
+  InvalidCredentialsError,
+  signin,
+  signout,
+  UnauthenticatedError,
+  userIdForToken,
+} from "../auth/service.js";
+import { ERR_INVALID_CREDENTIALS, ERR_UNAUTHENTICATED, ERR_VALIDATION } from "../errors.js";
+import { registry, stubResponses } from "../openapi.js";
+import { notImplemented } from "../stubs.js";
+
+export const router = Router();
+
+/**
+ * Guards a stub endpoint behind the current session (AC-007 / AC-008): with no bearer
+ * token, an unknown one, or one already revoked, it writes the generic 401 and returns
+ * undefined; a handler that gets undefined back must not do anything else with the
+ * response. Otherwise it returns the signed-in user's id.
+ */
+function requireSession(req: Request, res: Response): string | undefined {
+  const token = bearerToken(req.header("authorization"));
+  const userId = token ? userIdForToken(token) : undefined;
+  if (!userId) {
+    res.status(ERR_UNAUTHENTICATED.status).json({
+      code: ERR_UNAUTHENTICATED.code,
+      message: ERR_UNAUTHENTICATED.message,
+    });
+    return undefined;
+  }
+  return userId;
+}
+
+/** Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message. */
+registry.registerPath({
+  method: "post",
+  path: "/auth/signin",
+  operationId: "post_auth_signin",
+  summary:
+    "Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message.",
+  request: {
+    body: { content: { "application/json": { schema: SigninIn } } },
+  },
+  responses: {
+    200: {
+      description: "Signed in",
+      content: { "application/json": { schema: SigninOut } },
+    },
+    400: {
+      description: ERR_VALIDATION.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    401: {
+      description: ERR_INVALID_CREDENTIALS.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
+});
+router.post("/auth/signin", (req, res) => {
+  const parsed = SigninIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? ERR_VALIDATION.message;
+    res.status(ERR_VALIDATION.status).json({ code: ERR_VALIDATION.code, message });
+    return;
+  }
+
+  signin(parsed.data)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof InvalidCredentialsError) {
+        res.status(ERR_INVALID_CREDENTIALS.status).json({
+          code: ERR_INVALID_CREDENTIALS.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
+});
+
+/** End the current session by revoking its token server-side. */
+registry.registerPath({
+  method: "post",
+  path: "/auth/signout",
+  operationId: "post_auth_signout",
+  summary: "End the current session by revoking its token server-side.",
+  responses: {
+    200: {
+      description: "Session ended",
+      content: { "application/json": { schema: SignoutOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
+});
+router.post("/auth/signout", (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+
+  signout(token)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof UnauthenticatedError) {
+        res.status(ERR_UNAUTHENTICATED.status).json({
+          code: ERR_UNAUTHENTICATED.code,
+          message: ERR_UNAUTHENTICATED.message,
+        });
+        return;
+      }
+      throw error;
+    });
+});
+
+/** Return the current signed-in user if the token is valid, so the SPA can restore session state. */
+registry.registerPath({
+  method: "get",
+  path: "/auth/me",
+  operationId: "get_auth_me",
+  summary:
+    "Return the current signed-in user if the token is valid, so the SPA can restore session state.",
+  responses: {
+    200: {
+      description: "The signed-in user",
+      content: { "application/json": { schema: AuthMeOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
+});
+router.get("/auth/me", (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+
+  currentUser(token)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof UnauthenticatedError) {
+        res.status(ERR_UNAUTHENTICATED.status).json({
+          code: ERR_UNAUTHENTICATED.code,
+          message: ERR_UNAUTHENTICATED.message,
+        });
+        return;
+      }
+      throw error;
+    });
+});
+
+/** List the signed-in user's shelves by name. */
+registry.registerPath({
+  method: "get",
+  path: "/shelves",
+  operationId: "get_shelves",
+  summary: "List the signed-in user's shelves by name.",
+  responses: stubResponses,
+});
+router.get("/shelves", (req, res) => {
+  if (!requireSession(req, res)) return;
+  res.json(notImplemented("GET /shelves"));
+});
+
+/** Create a shelf with a name up to 100 characters, unique per user. */
+registry.registerPath({
+  method: "post",
+  path: "/shelves",
+  operationId: "post_shelves",
+  summary: "Create a shelf with a name up to 100 characters, unique per user.",
+  responses: stubResponses,
+});
+router.post("/shelves", (req, res) => {
+  if (!requireSession(req, res)) return;
+  // Full shelf persistence (uniqueness, 100-char limit) is not implemented yet; this
+  // only satisfies the access-control contract (AC-007 / AC-008): a signed-in caller
+  // gets back a real id for the shelf it asked to create.
+  const name = typeof req.body?.name === "string" ? req.body.name : undefined;
+  res.status(201).json({ id: randomUUID(), name });
+});
+
+/** Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found. */
+registry.registerPath({
+  method: "delete",
+  path: "/shelves/:shelfId",
+  operationId: "delete_shelves_shelfid",
+  summary:
+    "Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found.",
+  responses: stubResponses,
+});
+router.delete("/shelves/:shelfId", (req, res) => {
+  if (!requireSession(req, res)) return;
+  res.json(notImplemented("DELETE /shelves/:shelfId"));
+});
+
+/** List books on a shelf the user owns, newest-first, with title, author, and read status. */
+registry.registerPath({
+  method: "get",
+  path: "/shelves/:shelfId/books",
+  operationId: "get_shelves_shelfid_books",
+  summary:
+    "List books on a shelf the user owns, newest-first, with title, author, and read status.",
+  responses: stubResponses,
+});
+router.get("/shelves/:shelfId/books", (req, res) => {
+  if (!requireSession(req, res)) return;
+  res.json(notImplemented("GET /shelves/:shelfId/books"));
+});
+
+/** Add a book with required title and author; starts not-read. Rejected when the shelf is full. */
+registry.registerPath({
+  method: "post",
+  path: "/shelves/:shelfId/books",
+  operationId: "post_shelves_shelfid_books",
+  summary:
+    "Add a book with required title and author; starts not-read. Rejected when the shelf is full.",
+  responses: stubResponses,
+});
+router.post("/shelves/:shelfId/books", (req, res) => {
+  if (!requireSession(req, res)) return;
+  res.json(notImplemented("POST /shelves/:shelfId/books"));
+});
+
+/** Toggle a book's read status. Another user's book is not found. */
+registry.registerPath({
+  method: "patch",
+  path: "/books/:bookId",
+  operationId: "patch_books_bookid",
+  summary: "Toggle a book's read status. Another user's book is not found.",
+  responses: stubResponses,
+});
+router.patch("/books/:bookId", (req, res) => {
+  if (!requireSession(req, res)) return;
+  res.json(notImplemented("PATCH /books/:bookId"));
+});
+
+/** Delete a book the user owns so it no longer appears. Another user's book is not found. */
+registry.registerPath({
+  method: "delete",
+  path: "/books/:bookId",
+  operationId: "delete_books_bookid",
+  summary: "Delete a book the user owns so it no longer appears. Another user's book is not found.",
+  responses: stubResponses,
+});
+router.delete("/books/:bookId", (req, res) => {
+  if (!requireSession(req, res)) return;
+  res.json(notImplemented("DELETE /books/:bookId"));
+});

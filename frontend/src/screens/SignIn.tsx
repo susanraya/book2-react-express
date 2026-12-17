@@ -1,18 +1,18 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { setSessionToken } from "@/lib/api";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Search, Check, X, AlertCircle, CheckCircle } = Icons;
 
-const REGISTERED_EMAILS = ["susan.raya@quorq.ai", "mira.oyelaran@fastmail.com"];
 const LAST_EMAIL = "susan.raya@quorq.ai";
 const SIGNED_OUT_AT = "09:42";
 const HAIRLINE = "rgba(23, 23, 23, 0.12)";
@@ -30,10 +30,12 @@ export default function Screen() {
   const [notice, setNotice] = React.useState("signed-out");
 
   const alertRef = React.useRef(null);
-  const timers = React.useRef([]);
+  const mountedRef = React.useRef(true);
 
   React.useEffect(() => {
-    return () => timers.current.forEach((t) => clearTimeout(t));
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   React.useEffect(() => {
@@ -53,7 +55,7 @@ export default function Screen() {
     return next;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (busy) return;
     const next = validate();
@@ -63,18 +65,22 @@ export default function Screen() {
 
     setNotice(null);
     setStatus("submitting");
-    timers.current.push(
-      setTimeout(() => {
-        const known = REGISTERED_EMAILS.includes(email.trim().toLowerCase());
-        if (!known) {
-          setStatus("idle");
-          setFormError("Invalid email or password. Check both and try again.");
-          return;
-        }
-        setStatus("success");
-        timers.current.push(setTimeout(() => navigate("shelves"), 900));
-      }, 1100)
-    );
+
+    const { data, error } = await api.POST("/auth/signin", {
+      body: { email: email.trim(), password },
+    });
+
+    if (!mountedRef.current) return;
+
+    if (error) {
+      setStatus("idle");
+      setFormError(error.message || "Invalid email or password");
+      return;
+    }
+
+    setSessionToken(data.token);
+    setStatus("success");
+    navigate("shelves");
   }
 
   const fieldStyle = {
@@ -89,7 +95,11 @@ export default function Screen() {
   return (
     <div
       className="flex min-h-screen flex-col"
-      style={{ backgroundColor: brand.backgroundColor, color: brand.primaryColor, fontFamily: brand.fontBody }}
+      style={{
+        backgroundColor: brand.backgroundColor,
+        color: brand.primaryColor,
+        fontFamily: brand.fontBody,
+      }}
     >
       <style>{`
         .b2-focus:focus-visible { outline: 2px solid ${brand.primaryColor}; outline-offset: 2px; }
@@ -106,8 +116,12 @@ export default function Screen() {
 
       <header style={{ borderBottom: "1px solid " + HAIRLINE }}>
         <div className="mx-auto flex w-full max-w-[1024px] items-baseline gap-3 px-6 py-4">
-          <span style={{ fontFamily: brand.fontHeading, fontSize: "24px", lineHeight: 1.1 }}>book2</span>
-          <span style={{ fontSize: "13px", color: brand.neutralColor }}>a shelf for what you have read</span>
+          <span style={{ fontFamily: brand.fontHeading, fontSize: "24px", lineHeight: 1.1 }}>
+            book2
+          </span>
+          <span style={{ fontSize: "13px", color: brand.neutralColor }}>
+            a shelf for what you have read
+          </span>
         </div>
       </header>
 
@@ -132,7 +146,10 @@ export default function Screen() {
           <h1 style={{ fontFamily: brand.fontHeading, fontSize: "24px", lineHeight: 1.2 }}>
             Sign in to your shelves
           </h1>
-          <p className="mt-2" style={{ fontSize: "16px", lineHeight: 1.5, color: brand.neutralColor }}>
+          <p
+            className="mt-2"
+            style={{ fontSize: "16px", lineHeight: 1.5, color: brand.neutralColor }}
+          >
             Your shelves and books are private to this account. Nobody else can open them.
           </p>
 
@@ -144,8 +161,8 @@ export default function Screen() {
               <CheckCircle aria-hidden="true" className="mt-[2px] h-4 w-4 shrink-0" />
               <p style={{ fontSize: "14px", lineHeight: 1.5 }}>
                 You are signed out. The session on this browser ended at{" "}
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{SIGNED_OUT_AT}</span> and can no longer open
-                your shelves.
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{SIGNED_OUT_AT}</span> and can
+                no longer open your shelves.
               </p>
               <button
                 type="button"
@@ -171,11 +188,17 @@ export default function Screen() {
 
             {status === "success" ? (
               <div className="b2-enter p-6 pl-[30px]">
-                <h2 className="flex items-center gap-2" style={{ fontFamily: brand.fontHeading, fontSize: "21px" }}>
+                <h2
+                  className="flex items-center gap-2"
+                  style={{ fontFamily: brand.fontHeading, fontSize: "21px" }}
+                >
                   <Check aria-hidden="true" className="h-5 w-5" />
                   Signed in
                 </h2>
-                <p className="mt-2" style={{ fontSize: "14px", lineHeight: 1.5, color: brand.neutralColor }}>
+                <p
+                  className="mt-2"
+                  style={{ fontSize: "14px", lineHeight: 1.5, color: brand.neutralColor }}
+                >
                   Opening the shelves for {email.trim()}.
                 </p>
                 <div className="mt-4 h-[2px] w-full" style={{ backgroundColor: TINT }}>
@@ -195,7 +218,11 @@ export default function Screen() {
                     tabIndex={-1}
                     role="alert"
                     className="b2-enter b2-focus mb-4 flex items-start gap-3 p-3"
-                    style={{ backgroundColor: TINT, borderRadius: "6px", border: "1px solid " + HAIRLINE }}
+                    style={{
+                      backgroundColor: TINT,
+                      borderRadius: "6px",
+                      border: "1px solid " + HAIRLINE,
+                    }}
                   >
                     <AlertCircle aria-hidden="true" className="mt-[2px] h-4 w-4 shrink-0" />
                     <p style={{ fontSize: "14px", lineHeight: 1.5 }}>{formError}</p>
@@ -203,7 +230,10 @@ export default function Screen() {
                 )}
 
                 <div className="mb-4">
-                  <Label htmlFor="signin-email" style={{ fontSize: "13px", color: brand.neutralColor }}>
+                  <Label
+                    htmlFor="signin-email"
+                    style={{ fontSize: "13px", color: brand.neutralColor }}
+                  >
                     Email
                   </Label>
                   <Input
@@ -236,7 +266,10 @@ export default function Screen() {
                 </div>
 
                 <div className="mb-6">
-                  <Label htmlFor="signin-password" style={{ fontSize: "13px", color: brand.neutralColor }}>
+                  <Label
+                    htmlFor="signin-password"
+                    style={{ fontSize: "13px", color: brand.neutralColor }}
+                  >
                     Password
                   </Label>
                   <div className="relative mt-2">
@@ -302,15 +335,32 @@ export default function Screen() {
                 >
                   {busy && (
                     <svg viewBox="0 0 16 16" className="b2-spin h-4 w-4" aria-hidden="true">
-                      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2" />
-                      <path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <circle
+                        cx="8"
+                        cy="8"
+                        r="6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeOpacity="0.3"
+                        strokeWidth="2"
+                      />
+                      <path
+                        d="M8 2a6 6 0 0 1 6 6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
                     </svg>
                   )}
                   {busy ? "Checking your details" : "Sign in"}
                 </Button>
 
-                <p className="mt-4" style={{ fontSize: "13px", lineHeight: 1.5, color: brand.neutralColor }}>
-                  There is no password reset yet. If you cannot get in, sign up again with a different email.
+                <p
+                  className="mt-4"
+                  style={{ fontSize: "13px", lineHeight: 1.5, color: brand.neutralColor }}
+                >
+                  There is no password reset yet. If you cannot get in, sign up again with a
+                  different email.
                 </p>
               </form>
             )}
