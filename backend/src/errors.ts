@@ -32,3 +32,17 @@ export const ERR_UNAUTHENTICATED = {
   code: "UNAUTHENTICATED",
   message: "No signed-in user",
 } as const;
+
+/** POST /shelves: the signed-in user already has a shelf with this name. */
+export const ERR_SHELF_NAME_TAKEN = {
+  status: 409,
+  code: "SHELF_NAME_TAKEN",
+  message: "A shelf with this name already exists",
+} as const;
+
+/** DELETE /shelves/:shelfId: no shelf with this id is owned by the signed-in user. */
+export const ERR_SHELF_NOT_FOUND = {
+  status: 404,
+  code: "SHELF_NOT_FOUND",
+  message: "Shelf not found",
+} as const;

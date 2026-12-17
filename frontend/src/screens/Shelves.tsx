@@ -17,51 +17,15 @@ const MAX_NAME = 100;
 const ACCOUNT_EMAIL = "susan.raya@quorq.ai";
 const LAST_SYNC = "09:14";
 
-const SPINE_HEIGHTS = [16, 22, 18, 26, 20, 24, 17, 25, 19, 23, 21, 27, 15, 22];
-
-const INITIAL_SHELVES = [
-  { id: "sh_9142", name: "To read in 2027", books: 8, created: "12 Dec 2026" },
-  { id: "sh_9108", name: "Reference and manuals", books: 0, created: "15 Dec 2026" },
-  { id: "sh_8871", name: "Borrowed from Mira", books: 3, created: "28 Nov 2026" },
-  { id: "sh_8604", name: "Fiction", books: 23, created: "4 Nov 2026" },
-  { id: "sh_8233", name: "Scandinavian crime", books: 14, created: "19 Aug 2026" },
-  { id: "sh_7990", name: "Cookbooks", books: 5, created: "2 Sep 2026" },
-  { id: "sh_7612", name: "Poetry, slowly", books: 11, created: "7 Jul 2026" },
-];
-
 const tint = (p) =>
   "color-mix(in srgb, " + brand.primaryColor + " " + p + "%, " + brand.backgroundColor + ")";
 
-const bookCount = (n) => (n === 0 ? "No books yet" : n + (n === 1 ? " book" : " books"));
-
-function Spines({ count }) {
-  return (
-    <span aria-hidden="true" className="hidden sm:flex items-end gap-[3px] h-7 w-[88px] shrink-0">
-      {count === 0 ? (
-        <span
-          className="w-full"
-          style={{ height: 1, backgroundColor: tint(22), marginBottom: 2 }}
-        />
-      ) : (
-        Array.from({ length: Math.min(count, 14) }).map((_, i) => (
-          <span
-            key={i}
-            style={{
-              width: 3,
-              height: SPINE_HEIGHTS[i % SPINE_HEIGHTS.length],
-              borderRadius: 1,
-              backgroundColor: i % 3 === 0 ? tint(78) : tint(42),
-            }}
-          />
-        ))
-      )}
-    </span>
-  );
-}
-
 export default function Screen() {
   const navigate = useNavigate();
-  const [shelves, setShelves] = React.useState(INITIAL_SHELVES);
+  const [shelves, setShelves] = React.useState([]);
+  // AC-020, AC-021: the list comes from GET /shelves, not a local guess; "loading" shows
+  // placeholders, "error" lets the user retry, and "ready" drives the empty state or the list.
+  const [loadStatus, setLoadStatus] = React.useState("loading");
   const [name, setName] = React.useState("");
   const [nameError, setNameError] = React.useState("");
   const [query, setQuery] = React.useState("");
@@ -70,7 +34,25 @@ export default function Screen() {
   const [note, setNote] = React.useState(null);
   const [confirmId, setConfirmId] = React.useState(null);
   const [addedId, setAddedId] = React.useState(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState(null);
+  const [deleteError, setDeleteError] = React.useState("");
   const nameRef = React.useRef(null);
+
+  const loadShelves = React.useCallback(async () => {
+    setLoadStatus("loading");
+    const { data, error } = await api.GET("/shelves");
+    if (error) {
+      setLoadStatus("error");
+      return;
+    }
+    setShelves(data.shelves.map((s) => ({ id: s.id, name: s.name })));
+    setLoadStatus("ready");
+  }, []);
+
+  React.useEffect(() => {
+    loadShelves();
+  }, [loadShelves]);
 
   React.useEffect(() => {
     if (status !== "loading") return undefined;
@@ -85,27 +67,36 @@ export default function Screen() {
   const q = query.trim().toLowerCase();
   const filtered = q ? shelves.filter((s) => s.name.toLowerCase().includes(q)) : shelves;
 
-  const createShelf = (e) => {
+  const createShelf = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const value = name.trim();
     if (!value) {
-      setNameError("Enter a name for the shelf.");
+      setNameError("A name is required.");
+      if (nameRef.current) nameRef.current.focus();
       return;
     }
     if (value.length > MAX_NAME) {
       setNameError("Keep the name to 100 characters. This one is " + value.length + ".");
+      if (nameRef.current) nameRef.current.focus();
       return;
     }
-    if (shelves.some((s) => s.name.toLowerCase() === value.toLowerCase())) {
-      setNameError("“" + value + "” is taken. You already have a shelf with that name.");
+
+    setSubmitting(true);
+    const { data, error, response } = await api.POST("/shelves", { body: { name: value } });
+    setSubmitting(false);
+
+    if (error) {
+      if (response && response.status === 409) {
+        setNameError("“" + value + "” is taken. You already have a shelf with that name.");
+      } else {
+        setNameError(error.message || "The shelf could not be created. Try again.");
+      }
+      if (nameRef.current) nameRef.current.focus();
       return;
     }
-    const shelf = {
-      id: "sh_" + Math.floor(Math.random() * 9000 + 1000),
-      name: value,
-      books: 0,
-      created: "Today",
-    };
+
+    const shelf = { id: data.id, name: data.name };
     setShelves([shelf, ...shelves]);
     setAddedId(shelf.id);
     setName("");
@@ -114,14 +105,24 @@ export default function Screen() {
     setNote("“" + value + "” is on your shelves. Open it to add the first book.");
   };
 
-  const deleteShelf = (shelf) => {
-    setShelves(shelves.filter((s) => s.id !== shelf.id));
+  // AC-022, AC-023: the shelf (and, when it has any, its books) is only removed from the
+  // list once DELETE /shelves/:shelfId confirms it; a failed call leaves the shelf in
+  // place with a message instead of guessing the server succeeded.
+  const deleteShelf = async (shelf) => {
+    if (deletingId) return;
+    setDeleteError("");
+    setDeletingId(shelf.id);
+    const { error } = await api.DELETE(`/shelves/${shelf.id}` as never);
+    setDeletingId(null);
+
+    if (error) {
+      setDeleteError("“" + shelf.name + "” could not be deleted. Try again.");
+      return;
+    }
+
+    setShelves((prev) => prev.filter((s) => s.id !== shelf.id));
     setConfirmId(null);
-    setNote(
-      shelf.books === 0
-        ? "Deleted “" + shelf.name + "”. It held no books."
-        : "Deleted “" + shelf.name + "” and the " + shelf.books + " books on it.",
-    );
+    setNote("Deleted “" + shelf.name + "”.");
   };
 
   // AC-006, AC-007, NFR-003: revoke the token server-side so it can no longer reach this
@@ -281,6 +282,7 @@ export default function Screen() {
           </div>
           <Button
             type="submit"
+            disabled={submitting}
             className="fr sm:mt-[52px]"
             style={{
               backgroundColor: brand.primaryColor,
@@ -292,7 +294,7 @@ export default function Screen() {
             }}
           >
             <Plus size={16} aria-hidden="true" />
-            Create shelf
+            {submitting ? "Creating…" : "Create shelf"}
           </Button>
         </form>
       </section>
@@ -313,8 +315,7 @@ export default function Screen() {
             >
               {q
                 ? filtered.length + " of " + shelves.length + " shelves match"
-                : shelves.length +
-                  (shelves.length === 1 ? " shelf, newest first" : " shelves, newest first")}
+                : shelves.length + (shelves.length === 1 ? " shelf" : " shelves")}
             </p>
           </div>
           {shelves.length > 2 ? (
@@ -360,28 +361,40 @@ export default function Screen() {
         ) : null}
 
         <div className="mt-4" style={{ borderTop: "1px solid " + hair }}>
-          {status === "loading" ? (
+          {loadStatus === "loading" ? (
             <ul className="divide-y" style={{ borderColor: hair }}>
               {[0, 1, 2, 3].map((i) => (
                 <li key={i} className="flex items-center gap-4 px-4 py-4">
-                  <span
-                    className="hidden h-7 w-[88px] animate-pulse sm:block"
-                    style={{ backgroundColor: tint(8) }}
-                  />
                   <span className="flex-1">
                     <span
                       className="block h-4 w-48 animate-pulse"
                       style={{ backgroundColor: tint(10) }}
                     />
-                    <span
-                      className="mt-2 block h-3 w-32 animate-pulse"
-                      style={{ backgroundColor: tint(6) }}
-                    />
                   </span>
-                  <span className="h-3 w-16 animate-pulse" style={{ backgroundColor: tint(6) }} />
                 </li>
               ))}
             </ul>
+          ) : loadStatus === "error" ? (
+            <div className="py-10">
+              <Empty
+                title="Your shelves could not be loaded"
+                description="Something went wrong reaching the server. Try again."
+                action={
+                  <Button
+                    className="fr"
+                    onClick={loadShelves}
+                    style={{
+                      backgroundColor: brand.primaryColor,
+                      color: brand.backgroundColor,
+                      borderRadius: "6px",
+                      minHeight: 44,
+                    }}
+                  >
+                    Try again
+                  </Button>
+                }
+              />
+            </div>
           ) : shelves.length === 0 ? (
             <div className="py-10">
               <Empty
@@ -441,7 +454,6 @@ export default function Screen() {
                       onClick={() => navigate("shelf-detail")}
                       style={{ minHeight: 44 }}
                     >
-                      <Spines count={shelf.books} />
                       <span className="min-w-0">
                         <span
                           className="block truncate text-[21px] leading-7"
@@ -449,22 +461,16 @@ export default function Screen() {
                         >
                           {shelf.name}
                         </span>
-                        <span className="mt-[2px] block text-[13px]" style={{ color: muted }}>
-                          Created {shelf.created}
-                        </span>
                       </span>
                     </button>
-                    <span
-                      className="hidden text-[14px] sm:block"
-                      style={{ color: muted, fontVariantNumeric: "tabular-nums" }}
-                    >
-                      {bookCount(shelf.books)}
-                    </span>
                     <Button
                       variant="ghost"
                       size="sm"
                       className="fr"
-                      onClick={() => setConfirmId(shelf.id)}
+                      onClick={() => {
+                        setDeleteError("");
+                        setConfirmId(shelf.id);
+                      }}
                       aria-label={"Delete the shelf " + shelf.name}
                       style={{ borderRadius: "6px", minHeight: 44 }}
                     >
@@ -487,11 +493,7 @@ export default function Screen() {
                       style={panel}
                     >
                       <p className="flex-1 text-[14px] leading-6">
-                        Delete “{shelf.name}”
-                        {shelf.books > 0
-                          ? " and the " + shelf.books + " books on it? The books go with the shelf."
-                          : "? It holds no books."}{" "}
-                        This cannot be undone.
+                        Delete “{shelf.name}”? This cannot be undone.
                       </p>
                       <span className="flex gap-2">
                         <Button
@@ -500,6 +502,7 @@ export default function Screen() {
                           className="fr"
                           ref={(el) => el && el.focus()}
                           onClick={() => setConfirmId(null)}
+                          disabled={deletingId === shelf.id}
                           style={{ borderRadius: "6px", minHeight: 44 }}
                         >
                           Keep shelf
@@ -508,6 +511,7 @@ export default function Screen() {
                           size="sm"
                           className="fr"
                           onClick={() => deleteShelf(shelf)}
+                          disabled={deletingId === shelf.id}
                           style={{
                             backgroundColor: brand.primaryColor,
                             color: brand.backgroundColor,
@@ -515,9 +519,18 @@ export default function Screen() {
                             minHeight: 44,
                           }}
                         >
-                          Delete shelf
+                          {deletingId === shelf.id ? "Deleting…" : "Delete shelf"}
                         </Button>
                       </span>
+                      {deleteError && confirmId === shelf.id ? (
+                        <p
+                          role="alert"
+                          className="note-in flex w-full items-start gap-2 text-[13px] leading-5"
+                        >
+                          <AlertCircle size={14} aria-hidden="true" className="mt-[2px] shrink-0" />
+                          <span>{deleteError}</span>
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
                 </li>
