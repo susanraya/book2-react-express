@@ -5,18 +5,18 @@
 <!-- sdlc:auto:start endpoints -->
 | Method | Path | Handler | Source | Summary |
 |---|---|---|---|---|
-| GET | /auth/me | — | `backend/src/routes/api.ts:151` | — |
-| POST | /auth/signin | — | `backend/src/routes/api.ts:73` | — |
-| POST | /auth/signout | — | `backend/src/routes/api.ts:114` | — |
+| GET | /auth/me | — | `backend/src/routes/api.ts:174` | — |
+| POST | /auth/signin | — | `backend/src/routes/api.ts:96` | — |
+| POST | /auth/signout | — | `backend/src/routes/api.ts:137` | — |
 | POST | /auth/signup | — | `backend/src/routes/auth.ts:37` | — |
-| DELETE | /books/{bookId} | — | `backend/src/routes/api.ts:263` | — |
-| PATCH | /books/{bookId} | — | `backend/src/routes/api.ts:250` | — |
-| GET | /health | — | `backend/src/app.ts:30` | Liveness probe, and the only handler here that is not a stub. |
-| GET | /shelves | — | `backend/src/routes/api.ts:178` | — |
-| POST | /shelves | — | `backend/src/routes/api.ts:191` | — |
-| DELETE | /shelves/{shelfId} | — | `backend/src/routes/api.ts:209` | — |
-| GET | /shelves/{shelfId}/books | — | `backend/src/routes/api.ts:223` | — |
-| POST | /shelves/{shelfId}/books | — | `backend/src/routes/api.ts:237` | — |
+| DELETE | /books/{bookId} | — | `backend/src/routes/api.ts:409` | — |
+| PATCH | /books/{bookId} | — | `backend/src/routes/api.ts:396` | — |
+| GET | /health | — | `backend/src/app.ts:31` | Liveness probe, and the only handler here that is not a stub. |
+| GET | /shelves | — | `backend/src/routes/shelves.ts:36` | — |
+| POST | /shelves | — | `backend/src/routes/api.ts:221` | — |
+| DELETE | /shelves/{shelfId} | — | `backend/src/routes/api.ts:270` | — |
+| GET | /shelves/{shelfId}/books | — | `backend/src/routes/api.ts:312` | — |
+| POST | /shelves/{shelfId}/books | — | `backend/src/routes/api.ts:361` | — |
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
@@ -38,5 +38,5 @@
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
-Generated from commit `5c9a127`
+Generated from commit `eb778b7`
 <!-- sdlc:auto:end source -->
