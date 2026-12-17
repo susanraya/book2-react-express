@@ -15,7 +15,17 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
-_Not deployed yet._
+**Frontend URL:** https://pd64cceba4e05.dshared.amplifyapp.local
+
+**Backend URL:** https://d64cceba4e05.local.awsapprunner.local
+
+**Database:** PostgreSQL · aisdlc_d64cceba4e05
+
+**Version:** e8a483bea322
+
+**Commit:** `e8a483b`
+
+**Finished:** 2026-12-17
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
