@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Screen from "./Shelves";
 import { api } from "@/api/client";
@@ -30,6 +30,17 @@ function renderScreen() {
     </MemoryRouter>,
   );
 }
+
+/** Switches the simulated viewport width and fires the resize listeners the layout reads. */
+function setViewport(width: number) {
+  window.innerWidth = width;
+  act(() => {
+    window.dispatchEvent(new Event("resize"));
+  });
+}
+
+const DESKTOP_WIDTH = 1280;
+const MOBILE_WIDTH = 375;
 
 describe("My Shelves screen - listing shelves", () => {
   beforeEach(() => {
@@ -282,5 +293,71 @@ describe("Shelves screen - sign out", () => {
       expect(getSessionToken()).toBeNull();
     });
     expect(navigateMock).toHaveBeenCalledWith("sign-in");
+  });
+});
+
+describe("Shelves screen - responsive layout", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+    navigateMock.mockReset();
+    setSessionToken(crypto.randomUUID());
+  });
+
+  afterEach(() => {
+    setViewport(DESKTOP_WIDTH);
+  });
+
+  it("[AC-033] reaches the create and delete actions on a desktop viewport", async () => {
+    setViewport(DESKTOP_WIDTH);
+    mockShelvesList([{ id: "sh_1", name: "Fiction" }]);
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("Fiction")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText("Shelf name")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create shelf" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete the shelf Fiction" })).toBeInTheDocument();
+  });
+
+  it("[AC-034] reaches the create and delete actions on a small mobile viewport", async () => {
+    setViewport(MOBILE_WIDTH);
+    mockShelvesList([{ id: "sh_1", name: "Fiction" }]);
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("Fiction")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText("Shelf name")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create shelf" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete the shelf Fiction" })).toBeInTheDocument();
+  });
+
+  it("[AC-034] creates a shelf and opens it from a small mobile viewport", async () => {
+    setViewport(MOBILE_WIDTH);
+    mockShelvesList([]);
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { id: "sh_new_1", name: "Fiction" },
+      error: undefined,
+      response: new Response(null, { status: 201 }),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => {
+      expect(api.GET).toHaveBeenCalledWith("/shelves");
+    });
+    fireEvent.change(screen.getByLabelText("Shelf name"), { target: { value: "Fiction" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Fiction").length).toBeGreaterThan(0);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete the shelf Fiction" }));
+    expect(screen.getByRole("button", { name: "Delete shelf" })).toBeInTheDocument();
   });
 });

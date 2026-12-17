@@ -49,7 +49,7 @@ export const slotTheme: SlotTheme = {
       "p-[16px] text-[14px] text-red-600 border border-[var(--brand-border)] rounded-[var(--brand-radius)]",
     image:
       "h-[40px] w-[40px] object-cover rounded-[var(--brand-radius)] border border-[var(--brand-border)]",
-    item: "flex items-center gap-[16px] p-[16px] bg-[var(--brand-surface)] border border-[var(--brand-border)] rounded-[var(--brand-radius)] transition-colors duration-200 ease-in-out hover:bg-[var(--brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none",
+    item: "flex flex-wrap items-center gap-[16px] p-[16px] bg-[var(--brand-surface)] border border-[var(--brand-border)] rounded-[var(--brand-radius)] transition-colors duration-200 ease-in-out hover:bg-[var(--brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none",
     itemMeta: "text-[13px] text-[var(--brand-fg-muted)]",
     itemSubtitle: "text-[14px] text-[var(--brand-fg-muted)]",
     itemTitle: "text-[16px] font-[family-name:var(--brand-font-heading)] text-[var(--brand-fg)]",

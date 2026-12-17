@@ -45,8 +45,11 @@ export function ListPage(props: ListPageProps) {
   } = props;
 
   return (
-    <BlockFrame skin={props.skin} className="space-y-4 p-6">
-      <header data-slot="page-header" className="flex flex-wrap items-center justify-between gap-3">
+    <BlockFrame skin={props.skin} className="space-y-4 p-4 sm:p-6">
+      <header
+        data-slot="page-header"
+        className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div>
           <h1
             className="text-2xl font-semibold"
@@ -58,23 +61,27 @@ export function ListPage(props: ListPageProps) {
             {rows.length} {recordNoun}
           </p>
         </div>
-        <Button>
+        <Button className="w-full sm:w-auto">
           <Icons.Plus size={14} /> {newLabel}
         </Button>
       </header>
-      <DataTable
-        columns={columns}
-        rows={rows}
-        searchKeys={searchKeys}
-        filterKey={statusKey}
-        pageSize={pageSize}
-        selectable
-        state={state}
-        emptyText={`No ${recordNoun} yet`}
-        onRowClick={
-          detailRoute && navigate ? (r) => navigate(detailRoute + String(r.id ?? "")) : undefined
-        }
-      />
+      {/* AC-033, AC-034: a table does not reflow on a small screen, so it scrolls within
+          its own frame instead of widening the page and pushing actions off-screen. */}
+      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <DataTable
+          columns={columns}
+          rows={rows}
+          searchKeys={searchKeys}
+          filterKey={statusKey}
+          pageSize={pageSize}
+          selectable
+          state={state}
+          emptyText={`No ${recordNoun} yet`}
+          onRowClick={
+            detailRoute && navigate ? (r) => navigate(detailRoute + String(r.id ?? "")) : undefined
+          }
+        />
+      </div>
     </BlockFrame>
   );
 }

@@ -16,9 +16,27 @@
   --brand-bg: #ffffff;
 }
 
+html,
+body {
+  width: 100%;
+  /* NFR-005: a wide table or an overlong word must scroll inside itself, never push the
+     page wider than a small-mobile viewport. */
+  overflow-x: hidden;
+}
+
 body {
   background: var(--brand-background);
   color: var(--brand-fg);
   font-family: var(--brand-font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+/* AC-033, AC-034: every interactive control stays at least a comfortable touch size on a
+   small screen, on both the hand-built screens and the block prefabs below. */
+button,
+[role="button"],
+a[data-slot="action"],
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+  min-height: 44px;
 }
