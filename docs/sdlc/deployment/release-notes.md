@@ -3,6 +3,21 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 1b918c882981 — 2026-12-17
+
+**Commit:** `1b918c8`
+
+**Delivered:**
+- US-005: Session security outcomes
+- US-006: See and change only my own data
+- US-010: Add a book to a shelf
+- US-011: View books on a shelf newest-first
+- US-012: Toggle a book between read and not-read
+- US-013: Delete a book
+- US-014: Responsive web access on desktop and mobile
+- US-015: Configurable per-shelf book limit
+- US-016: Free app with no payment features
+
 ## eb778b786578 — 2026-12-17
 
 **Commit:** `eb778b7`
