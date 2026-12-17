@@ -116,3 +116,31 @@ export const ShelfDeleteOut = z
   })
   .openapi("ShelfDeleteOut");
 export type ShelfDeleteOut = z.infer<typeof ShelfDeleteOut>;
+
+/** POST /shelves/:shelfId/books request body. */
+export const BookIn = z
+  .object({
+    title: z.string().min(1, "title is required").openapi({ example: "Dune" }),
+    author: z.string().min(1, "author is required").openapi({ example: "Frank Herbert" }),
+  })
+  .openapi("BookIn");
+export type BookIn = z.infer<typeof BookIn>;
+
+/** A book, as returned by the books endpoints. */
+export const BookOut = z
+  .object({
+    id: z.string().openapi({ example: "f3b1c2d4-0000-4000-8000-000000000001" }),
+    title: z.string().openapi({ example: "Dune" }),
+    author: z.string().openapi({ example: "Frank Herbert" }),
+    read: z.boolean().openapi({ example: false }),
+  })
+  .openapi("BookOut");
+export type BookOut = z.infer<typeof BookOut>;
+
+/** GET /shelves/:shelfId/books success response: the shelf's books. */
+export const BooksOut = z
+  .object({
+    books: z.array(BookOut),
+  })
+  .openapi("BooksOut");
+export type BooksOut = z.infer<typeof BooksOut>;

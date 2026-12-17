@@ -33,17 +33,17 @@ describe("US-009 delete a shelf and its books", () => {
       .post(`/shelves/${shelfId}/books`)
       .set("Authorization", `Bearer ${tok}`)
       .send({ title: "Dune", author: "Frank Herbert" });
-    expect(firstBook.status).toBe(201);
+    expect(firstBook.status).toBe(200);
 
     const secondBook = await request(app)
       .post(`/shelves/${shelfId}/books`)
       .set("Authorization", `Bearer ${tok}`)
       .send({ title: "1984", author: "George Orwell" });
-    expect(secondBook.status).toBe(201);
+    expect(secondBook.status).toBe(200);
 
     const listBefore = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listBefore.status).toBe(200);
-    const namesBefore = Object.values(listBefore.body);
+    const namesBefore = listBefore.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(namesBefore).toContain("Fiction");
 
     const deleteShelf = await request(app)
@@ -54,7 +54,7 @@ describe("US-009 delete a shelf and its books", () => {
 
     const listAfter = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listAfter.status).toBe(200);
-    const namesAfter = Object.values(listAfter.body);
+    const namesAfter = listAfter.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(namesAfter).not.toContain("Fiction");
 
     const booksAfter = await request(app)
@@ -109,7 +109,7 @@ describe("US-009 delete a shelf and its books", () => {
 
     const listCarol = await request(app).get("/shelves").set("Authorization", `Bearer ${tokCarol}`);
     expect(listCarol.status).toBe(200);
-    const namesCarol = Object.values(listCarol.body);
+    const namesCarol = listCarol.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(namesCarol).toContain("Carol's Shelf");
   });
 
@@ -140,7 +140,7 @@ describe("US-009 delete a shelf and its books", () => {
 
     const listBefore = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listBefore.status).toBe(200);
-    const namesBefore = Object.values(listBefore.body);
+    const namesBefore = listBefore.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(namesBefore).toContain("Wishlist");
 
     const deleteShelf = await request(app)
@@ -151,7 +151,7 @@ describe("US-009 delete a shelf and its books", () => {
 
     const listAfter = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listAfter.status).toBe(200);
-    const namesAfter = Object.values(listAfter.body);
+    const namesAfter = listAfter.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(namesAfter).not.toContain("Wishlist");
   });
 });

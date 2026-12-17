@@ -33,7 +33,7 @@ describe("US-007 create a shelf", () => {
     const listShelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
 
     expect(listShelves.status).toBe(200);
-    const shelfNames = Object.values(listShelves.body);
+    const shelfNames = listShelves.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(shelfNames).toContain("Fiction");
   });
 
@@ -72,8 +72,8 @@ describe("US-007 create a shelf", () => {
 
     const listShelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listShelves.status).toBe(200);
-    const shelfNames = Object.values(listShelves.body);
-    expect(shelfNames.filter((name) => name === "Fiction")).toHaveLength(1);
+    const shelfNames = listShelves.body.shelves.map((shelf: { name: string }) => shelf.name);
+    expect(shelfNames.filter((name: string) => name === "Fiction")).toHaveLength(1);
   });
 
   it("TC-044 reject a shelf name longer than 100 characters", async () => {
@@ -106,7 +106,7 @@ describe("US-007 create a shelf", () => {
 
     const listShelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listShelves.status).toBe(200);
-    expect(Object.keys(listShelves.body)).toHaveLength(0);
+    expect(listShelves.body.shelves).toHaveLength(0);
   });
 
   it("TC-046 reject creating a shelf with an empty name", async () => {
@@ -137,6 +137,6 @@ describe("US-007 create a shelf", () => {
 
     const listShelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
     expect(listShelves.status).toBe(200);
-    expect(Object.keys(listShelves.body)).toHaveLength(0);
+    expect(listShelves.body.shelves).toHaveLength(0);
   });
 });

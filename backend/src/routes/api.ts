@@ -11,6 +11,9 @@ import { Router, type Request, type Response } from "express";
 import {
   ApiErrorOut,
   AuthMeOut,
+  BookIn,
+  BooksOut,
+  BookOut,
   ShelfDeleteOut,
   ShelfIn,
   ShelfOut,
@@ -27,6 +30,7 @@ import {
   UnauthenticatedError,
   userIdForToken,
 } from "../auth/service.js";
+import { addBook, listBooks } from "../books/service.js";
 import {
   ERR_INVALID_CREDENTIALS,
   ERR_SHELF_NAME_TAKEN,
@@ -290,11 +294,39 @@ registry.registerPath({
   operationId: "get_shelves_shelfid_books",
   summary:
     "List books on a shelf the user owns, newest-first, with title, author, and read status.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The shelf's books",
+      content: { "application/json": { schema: BooksOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.get("/shelves/:shelfId/books", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("GET /shelves/:shelfId/books"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  listBooks(userId, req.params.shelfId)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ShelfNotFoundError) {
+        res.status(ERR_SHELF_NOT_FOUND.status).json({
+          code: ERR_SHELF_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** Add a book with required title and author; starts not-read. Rejected when the shelf is full. */
@@ -304,11 +336,53 @@ registry.registerPath({
   operationId: "post_shelves_shelfid_books",
   summary:
     "Add a book with required title and author; starts not-read. Rejected when the shelf is full.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: BookIn } } },
+  },
+  responses: {
+    201: {
+      description: "The new book",
+      content: { "application/json": { schema: BookOut } },
+    },
+    400: {
+      description: ERR_VALIDATION.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.post("/shelves/:shelfId/books", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("POST /shelves/:shelfId/books"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  const parsed = BookIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? ERR_VALIDATION.message;
+    res.status(ERR_VALIDATION.status).json({ code: ERR_VALIDATION.code, message });
+    return;
+  }
+
+  addBook(userId, req.params.shelfId, parsed.data)
+    .then((book) => {
+      res.status(201).json(book);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ShelfNotFoundError) {
+        res.status(ERR_SHELF_NOT_FOUND.status).json({
+          code: ERR_SHELF_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** Toggle a book's read status. Another user's book is not found. */

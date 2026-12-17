@@ -46,7 +46,7 @@ describe("US-008 view my shelves", () => {
     const listShelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
 
     expect(listShelves.status).toBe(200);
-    const shelfNames = Object.values(listShelves.body);
+    const shelfNames = listShelves.body.shelves.map((shelf: { name: string }) => shelf.name);
     expect(shelfNames).toHaveLength(3);
     expect(shelfNames).toContain("Fantasy");
     expect(shelfNames).toContain("Sci-Fi");
@@ -74,6 +74,6 @@ describe("US-008 view my shelves", () => {
     const listShelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
 
     expect(listShelves.status).toBe(200);
-    expect(Object.keys(listShelves.body)).toHaveLength(0);
+    expect(listShelves.body.shelves).toHaveLength(0);
   });
 });
