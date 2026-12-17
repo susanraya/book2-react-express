@@ -4,7 +4,7 @@
  * `db()` creates every table exported from this module the first time it connects.
  * There are no migrations, so never alter or drop a table here.
  */
-import { boolean, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgTable, serial, text, uuid } from "drizzle-orm/pg-core";
 
 /** A registered account. The password is never stored in plain text, only its hash. */
 export const users = pgTable("users", {
@@ -39,4 +39,10 @@ export const books = pgTable("books", {
   title: text("title").notNull(),
   author: text("author").notNull(),
   read: boolean("read").notNull().default(false),
+  /**
+   * Strictly increasing insertion order (US-011 / AC-027): a serial, not a timestamp, so
+   * two books added within the same millisecond still sort newest-added first, and so
+   * marking a book read (which never rewrites this column) never changes its position.
+   */
+  addedOrder: serial("added_order").notNull(),
 });

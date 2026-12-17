@@ -17,53 +17,6 @@ const MAX_BOOKS_PER_SHELF = 10;
 const DEFAULT_LIMIT = 50;
 const SHELF = { id: "shf_4c81", name: "Fiction", created_at: "4 March 2026" };
 
-const START_BOOKS = [
-  {
-    id: "bk_91",
-    title: "Orbital",
-    author: "Samantha Harvey",
-    is_read: false,
-    added: "16 Dec 2026",
-  },
-  {
-    id: "bk_88",
-    title: "The Bee Sting",
-    author: "Paul Murray",
-    is_read: true,
-    added: "14 Dec 2026",
-  },
-  { id: "bk_84", title: "Piranesi", author: "Susanna Clarke", is_read: true, added: "9 Dec 2026" },
-  { id: "bk_79", title: "Trust", author: "Hernan Diaz", is_read: false, added: "5 Dec 2026" },
-  {
-    id: "bk_72",
-    title: "Small Things Like These",
-    author: "Claire Keegan",
-    is_read: true,
-    added: "1 Dec 2026",
-  },
-  {
-    id: "bk_66",
-    title: "The Overstory",
-    author: "Richard Powers",
-    is_read: false,
-    added: "24 Nov 2026",
-  },
-  {
-    id: "bk_61",
-    title: "Lincoln in the Bardo",
-    author: "George Saunders",
-    is_read: true,
-    added: "18 Nov 2026",
-  },
-  {
-    id: "bk_58",
-    title: "A Ghost in the Throat",
-    author: "Doireann Ni Ghriofa",
-    is_read: false,
-    added: "11 Nov 2026",
-  },
-];
-
 const SPINE_HEIGHTS = [34, 26, 30, 22, 36, 28, 32, 24, 30, 26];
 
 export default function Screen() {
@@ -77,42 +30,47 @@ export default function Screen() {
   const ring = { "--tw-ring-color": FG };
   const focus = "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
 
-  const [books, setBooks] = React.useState(START_BOOKS);
+  const [books, setBooks] = React.useState([]);
   const [tab, setTab] = React.useState("all");
   const [query, setQuery] = React.useState("");
   const [status, setStatus] = React.useState("loading");
   const [confirmId, setConfirmId] = React.useState(null);
   const [message, setMessage] = React.useState("");
-  const [synced, setSynced] = React.useState("today at 09:42");
-  const [attempts, setAttempts] = React.useState(0);
+  const [synced, setSynced] = React.useState("");
   const [newId, setNewId] = React.useState(null);
   const [addError, setAddError] = React.useState("");
   const [serverFull, setServerFull] = React.useState(false);
-  const timer = React.useRef(null);
   const formRef = React.useRef(null);
 
-  React.useEffect(() => {
-    const t = setTimeout(() => setStatus("ready"), 650);
-    return () => {
-      clearTimeout(t);
-      clearTimeout(timer.current);
-    };
-  }, []);
-
-  const refresh = () => {
-    const n = attempts + 1;
-    setAttempts(n);
+  // AC-027, AC-028: the shelf's books come from GET /shelves/:shelfId/books, newest-added
+  // first, exactly as the server orders them; an empty list drives the empty state below
+  // rather than a client-side guess.
+  const loadBooks = React.useCallback(async () => {
     setStatus("loading");
     setMessage("");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      if (n % 2 === 1) setStatus("error");
-      else {
-        setStatus("ready");
-        setSynced("just now");
-        setMessage("Shelf updated.");
-      }
-    }, 650);
+    const { data, error } = await api.GET(`/shelves/${SHELF.id}/books` as never);
+    if (error) {
+      setStatus("error");
+      return;
+    }
+    setBooks(
+      data.books.map((b) => ({
+        id: b.id,
+        title: b.title,
+        author: b.author,
+        is_read: b.read,
+      })),
+    );
+    setSynced("just now");
+    setStatus("ready");
+  }, []);
+
+  React.useEffect(() => {
+    loadBooks();
+  }, [loadBooks]);
+
+  const refresh = () => {
+    loadBooks();
   };
 
   const full = books.length >= MAX_BOOKS_PER_SHELF || serverFull;
@@ -148,7 +106,6 @@ export default function Screen() {
         title: data.title,
         author: data.author,
         is_read: data.read,
-        added: "Just now",
       },
       ...books,
     ]);
@@ -252,7 +209,7 @@ export default function Screen() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <p style={{ fontSize: 13, color: MUTED }}>Loaded {synced}</p>
+              <p style={{ fontSize: 13, color: MUTED }}>{synced ? "Loaded " + synced : ""}</p>
               <Button
                 variant="secondary"
                 size="sm"
@@ -478,16 +435,6 @@ export default function Screen() {
                             {b.title}
                           </h3>
                           <p style={{ fontSize: 14, color: MUTED }}>{b.author}</p>
-                          <p
-                            className="mt-1"
-                            style={{
-                              fontSize: 13,
-                              color: MUTED,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            Added {b.added}
-                          </p>
                         </div>
                       </div>
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,7 @@ import Screen from "./ShelfDetail";
 import { api } from "@/api/client";
 
 vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn() },
+  api: { GET: vi.fn(), POST: vi.fn() },
 }));
 
 const navigateMock = vi.fn();
@@ -27,9 +27,76 @@ function fillForm(title: string, author: string) {
   fireEvent.change(screen.getByLabelText("Author *"), { target: { value: author } });
 }
 
+const DEFAULT_BOOKS = [
+  { id: "bk_91", title: "Orbital", author: "Samantha Harvey", read: false },
+  { id: "bk_88", title: "The Bee Sting", author: "Paul Murray", read: true },
+];
+
+describe("Shelf screen - books list", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+  });
+
+  it("[AC-027] lists the shelf's books newest-first with title, author, and read status", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: {
+        books: [
+          { id: "bk_new", title: "Orbital", author: "Samantha Harvey", read: false },
+          { id: "bk_old", title: "Piranesi", author: "Susanna Clarke", read: true },
+        ],
+      },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    renderScreen();
+
+    expect(await screen.findByText("Orbital")).toBeInTheDocument();
+
+    expect(api.GET).toHaveBeenCalledWith("/shelves/shf_4c81/books");
+
+    const items = screen.getAllByRole("listitem").filter((li) => li.textContent?.includes("read"));
+    const titles = items.map((li) => li.textContent);
+    expect(titles[0]).toContain("Orbital");
+    expect(titles[1]).toContain("Piranesi");
+
+    const orbitalItem = screen.getByText("Orbital").closest("li") as HTMLElement;
+    expect(within(orbitalItem).getByText("Samantha Harvey")).toBeInTheDocument();
+    expect(within(orbitalItem).getByText("Not read")).toBeInTheDocument();
+
+    const piranesiItem = screen.getByText("Piranesi").closest("li") as HTMLElement;
+    expect(within(piranesiItem).getByText("Susanna Clarke")).toBeInTheDocument();
+    expect(within(piranesiItem).getByText("Read")).toBeInTheDocument();
+  });
+
+  it("[AC-028] shows the empty state when the shelf has no books", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { books: [] },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    renderScreen();
+
+    expect(await screen.findByText("Fiction has no books yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Add the first one with its title and author. Every book starts as not read, and you can change that any time.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Shelf screen - add a book", () => {
   beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
     vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { books: DEFAULT_BOOKS },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
   });
 
   it("[AC-024] adds the book to the shelf and shows it marked not read", async () => {

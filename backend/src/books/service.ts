@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { type BookIn, type BookOut, type BooksOut } from "../api-models.js";
 import { db } from "../db.js";
@@ -71,8 +71,9 @@ export async function addBook(userId: string, shelfId: string, input: BookIn): P
 }
 
 /**
- * Lists the books on a shelf the signed-in user owns, or throws ShelfNotFoundError when
- * no shelf with this id is owned by the user.
+ * Lists the books on a shelf the signed-in user owns, newest-added first (AC-027), or an
+ * empty list when the shelf has no books yet (AC-028). Throws ShelfNotFoundError when no
+ * shelf with this id is owned by the user.
  */
 export async function listBooks(userId: string, shelfId: string): Promise<BooksOut> {
   const database = await db();
@@ -81,7 +82,8 @@ export async function listBooks(userId: string, shelfId: string): Promise<BooksO
   const rows = await database
     .select({ id: books.id, title: books.title, author: books.author, read: books.read })
     .from(books)
-    .where(eq(books.shelfId, shelfId));
+    .where(eq(books.shelfId, shelfId))
+    .orderBy(desc(books.addedOrder));
 
   return { books: rows };
 }
