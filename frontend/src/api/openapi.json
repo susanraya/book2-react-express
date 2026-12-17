@@ -76,6 +76,18 @@
           "password"
         ]
       },
+      "SignoutOut": {
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "signedOut"
+        ]
+      },
       "AuthMeOut": {
         "type": "object",
         "properties": {
@@ -179,14 +191,21 @@
         "summary": "End the current session by revoking its token server-side.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "Session ended",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/SignoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }

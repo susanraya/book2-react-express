@@ -14,6 +14,7 @@ import {
   type AuthMeOut,
   type SigninIn,
   type SigninOut,
+  type SignoutOut,
   type SignupIn,
   type SignupOut,
 } from "../api-models.js";
@@ -24,7 +25,7 @@ import {
   ERR_UNAUTHENTICATED,
 } from "../errors.js";
 import { users } from "../schema.js";
-import { createSession, userIdForToken } from "./session.js";
+import { createSession, revokeSession, userIdForToken } from "./session.js";
 
 export { bearerToken, createSession, userIdForToken } from "./session.js";
 
@@ -98,6 +99,19 @@ export async function signin(input: SigninIn): Promise<SigninOut> {
   const token = createSession(account.id);
 
   return { token, user: { id: account.id, email: account.email } };
+}
+
+/**
+ * Revokes the current session token so it can no longer authenticate any request, or
+ * throws UnauthenticatedError when there is no token or it names no live session
+ * (already revoked, or never issued).
+ */
+export async function signout(token: string | undefined): Promise<SignoutOut> {
+  const revoked = token ? revokeSession(token) : false;
+  if (!revoked) {
+    throw new UnauthenticatedError();
+  }
+  return { signedOut: true };
 }
 
 /**

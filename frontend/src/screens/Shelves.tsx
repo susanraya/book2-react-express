@@ -6,6 +6,8 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 
 const { Button, Input, Label, Separator, Empty } = UI;
 
@@ -122,6 +124,20 @@ export default function Screen() {
     );
   };
 
+  // AC-006, AC-007, NFR-003: revoke the token server-side so it can no longer reach this
+  // user's data, then clear it locally and return to Sign In regardless of whether the
+  // call reached the server, so the local session always ends on sign-out.
+  const signOut = async () => {
+    try {
+      await api.POST("/auth/signout");
+    } catch {
+      // The sign-out call may not reach the server; the session still ends locally below.
+    } finally {
+      clearSessionToken();
+      navigate("sign-in");
+    }
+  };
+
   const muted = brand.neutralColor;
   const hair = tint(12);
   const panel = {
@@ -166,7 +182,7 @@ export default function Screen() {
         <Button
           variant="ghost"
           className="fr"
-          onClick={() => navigate("sign-in")}
+          onClick={signOut}
           style={{ border: "1px solid " + hair, borderRadius: "6px", minHeight: 44 }}
         >
           Sign out

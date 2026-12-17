@@ -21,6 +21,15 @@ export function userIdForToken(token: string): string | undefined {
   return sessions.get(token);
 }
 
+/**
+ * Revokes a session token so it no longer authenticates any request. Returns true when
+ * the token named a live session, false when it was already unknown (already revoked,
+ * or never issued).
+ */
+export function revokeSession(token: string): boolean {
+  return sessions.delete(token);
+}
+
 /** The bearer token from an `Authorization` header, or undefined when there is none. */
 export function bearerToken(header: string | undefined): string | undefined {
   if (!header) return undefined;

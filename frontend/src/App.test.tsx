@@ -67,4 +67,13 @@ describe("App", () => {
       expect(screen.queryByRole("link", { name: "My Shelves" })).toBeNull();
     });
   });
+
+  it("[AC-007] denies a shelves page opened directly once the session has ended, showing Sign In instead", async () => {
+    vi.mocked(checkSession).mockResolvedValue(false);
+    renderAt("/shelves");
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "My Shelves" })).toBeNull();
+    });
+    expect(screen.queryByText(/shelf/i)).toBeNull();
+  });
 });

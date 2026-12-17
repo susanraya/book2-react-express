@@ -8,12 +8,13 @@
  */
 import { Router } from "express";
 
-import { ApiErrorOut, AuthMeOut, SigninIn, SigninOut } from "../api-models.js";
+import { ApiErrorOut, AuthMeOut, SigninIn, SigninOut, SignoutOut } from "../api-models.js";
 import {
   bearerToken,
   currentUser,
   InvalidCredentialsError,
   signin,
+  signout,
   UnauthenticatedError,
 } from "../auth/service.js";
 import { ERR_INVALID_CREDENTIALS, ERR_UNAUTHENTICATED, ERR_VALIDATION } from "../errors.js";
@@ -77,10 +78,34 @@ registry.registerPath({
   path: "/auth/signout",
   operationId: "post_auth_signout",
   summary: "End the current session by revoking its token server-side.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "Session ended",
+      content: { "application/json": { schema: SignoutOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
-router.post("/auth/signout", (_req, res) => {
-  res.json(notImplemented("POST /auth/signout"));
+router.post("/auth/signout", (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+
+  signout(token)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof UnauthenticatedError) {
+        res.status(ERR_UNAUTHENTICATED.status).json({
+          code: ERR_UNAUTHENTICATED.code,
+          message: ERR_UNAUTHENTICATED.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** Return the current signed-in user if the token is valid, so the SPA can restore session state. */

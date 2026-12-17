@@ -71,3 +71,11 @@ export const SigninOut = z
   })
   .openapi("SigninOut");
 export type SigninOut = z.infer<typeof SigninOut>;
+
+/** POST /auth/signout success response: confirms the session token has been revoked. */
+export const SignoutOut = z
+  .object({
+    signedOut: z.boolean().openapi({ example: true }),
+  })
+  .openapi("SignoutOut");
+export type SignoutOut = z.infer<typeof SignoutOut>;
