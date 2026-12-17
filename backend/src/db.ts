@@ -17,6 +17,8 @@ import {
   type PgQueryResultHKT,
 } from "drizzle-orm/pg-core";
 
+import type { PGlite } from "@electric-sql/pglite";
+
 import * as schema from "./schema.js";
 
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -24,6 +26,19 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 type TableConfig = ReturnType<typeof getTableConfig>;
 
 let connecting: Promise<Database> | undefined;
+
+// The in-memory PostgreSQL (PGlite) a test runs on, kept alive across the many
+// connect/close cycles one test file makes (see `closeDatabase` below): instantiating it
+// compiles and boots a WASM build of PostgreSQL, which alone can take seconds under a
+// loaded sandbox -- long enough on its own to trip a test's timeout if paid again before
+// every test. Under the test runner, with no `DATABASE_URL`, that cost is also started the
+// moment this module loads (well before the first test needs it) rather than inside that
+// first test's own timeout; see `createPglite` below.
+let warmPglite: Promise<PGlite> | undefined;
+if (process.env.VITEST && !process.env.DATABASE_URL) {
+  warmPglite = createPglite();
+  warmPglite.catch(() => undefined); // starting it here must never become an unhandled rejection
+}
 
 /** The connected database; the first call connects, later ones share it. */
 export function db(): Promise<Database> {
@@ -37,13 +52,33 @@ export function db(): Promise<Database> {
 /**
  * Closes the database and forgets it, so the next `db()` connects again. The tests call it
  * before each test (`tests/setup.ts`), which then starts on an empty in-memory database.
+ *
+ * A real PostgreSQL connection (`DATABASE_URL` set) is actually closed. The in-memory one
+ * is only emptied, not torn down: starting a fresh WASM instance for every test is slow
+ * enough on its own to make an unrelated test time out, so the engine started for the
+ * first test in a file stays up for the rest of it, and only its rows are cleared.
  */
 export async function closeDatabase(): Promise<void> {
   const current = connecting;
   connecting = undefined;
+  if (!process.env.DATABASE_URL) {
+    await current?.catch(() => undefined); // let whatever query it was running finish first
+    const client = await warmPglite?.catch(() => undefined);
+    if (client) await emptyTables(client);
+    return;
+  }
   const database = (await current?.catch(() => undefined)) as unknown as Connected | undefined;
   const client = database?.$client;
   await (client?.close ?? client?.end)?.call(client);
+}
+
+/** `TRUNCATE` for every table in the schema, in one statement so foreign keys never block it. */
+async function emptyTables(client: PGlite): Promise<void> {
+  const names = (Object.values(schema) as unknown[])
+    .filter((value): value is PgTable => is(value, PgTable))
+    .map((table) => quote(getTableConfig(table).name));
+  if (names.length === 0) return;
+  await client.exec(`TRUNCATE TABLE ${names.join(", ")} CASCADE`);
 }
 
 // Drizzle keeps the driver on `$client`: PGlite closes, a node-postgres pool ends.
@@ -127,14 +162,21 @@ function quote(name: string): string {
  * `DATABASE_URL`.
  */
 async function inMemory(): Promise<Database> {
-  const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle: drizzlePglite } = await import("drizzle-orm/pglite");
+  warmPglite ??= createPglite();
+  const client = await warmPglite;
+  // A CommonJS build (NestJS) types a dynamic import by the package's ES module build, so
+  // the two halves of Drizzle's types differ by name only; the object is the same.
+  return drizzlePglite(client, { schema }) as unknown as Database;
+}
+
+/** Boots the WASM PostgreSQL and creates its tables; the slow part of `inMemory()`. */
+async function createPglite(): Promise<PGlite> {
+  const { PGlite } = await import("@electric-sql/pglite");
   const client = new PGlite();
   for (const statement of createStatements()) {
     await client.exec(statement);
   }
   console.warn("DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.");
-  // A CommonJS build (NestJS) types a dynamic import by the package's ES module build, so
-  // the two halves of Drizzle's types differ by name only; the object is the same.
-  return drizzlePglite(client, { schema }) as unknown as Database;
+  return client;
 }
