@@ -377,8 +377,10 @@ router.post("/shelves/:shelfId/books", (req, res) => {
 
   const parsed = BookIn.safeParse(req.body);
   if (!parsed.success) {
-    const message = parsed.error.issues[0]?.message ?? ERR_VALIDATION.message;
-    res.status(ERR_VALIDATION.status).json({ code: ERR_VALIDATION.code, message });
+    // AC-025: whichever of title/author is missing, the message names both.
+    res
+      .status(ERR_VALIDATION.status)
+      .json({ code: ERR_VALIDATION.code, message: "title and author are required" });
     return;
   }
 

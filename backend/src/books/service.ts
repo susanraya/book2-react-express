@@ -37,11 +37,25 @@ export class ShelfFullError extends Error {
   }
 }
 
+/**
+ * Whether `id` looks like a UUID. Ids from outside the app (route params, test data)
+ * never go straight into a `uuid` column lookup: PostgreSQL rejects a malformed value
+ * with a thrown error instead of an empty result, and that error would otherwise escape
+ * the route's `.catch` (it only recognises the not-found errors below) and leave the
+ * request hanging with no response.
+ */
+function isUuid(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
+
 async function ownedShelfId(
   database: Awaited<ReturnType<typeof db>>,
   userId: string,
   shelfId: string,
 ): Promise<void> {
+  if (!isUuid(shelfId)) {
+    throw new ShelfNotFoundError();
+  }
   const existing = await database
     .select({ id: shelves.id })
     .from(shelves)
@@ -104,6 +118,10 @@ export async function listBooks(userId: string, shelfId: string): Promise<BooksO
 export async function toggleRead(userId: string, bookId: string): Promise<BookOut> {
   const database = await db();
 
+  if (!isUuid(bookId)) {
+    throw new BookNotFoundError();
+  }
+
   const existing = await database
     .select({ id: books.id, read: books.read })
     .from(books)
@@ -133,6 +151,10 @@ export async function toggleRead(userId: string, bookId: string): Promise<BookOu
  */
 export async function deleteBook(userId: string, bookId: string): Promise<BookDeleteOut> {
   const database = await db();
+
+  if (!isUuid(bookId)) {
+    throw new BookNotFoundError();
+  }
 
   const existing = await database
     .select({ id: books.id })
