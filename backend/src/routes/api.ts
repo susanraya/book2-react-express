@@ -11,6 +11,7 @@ import { Router, type Request, type Response } from "express";
 import {
   ApiErrorOut,
   AuthMeOut,
+  BookDeleteOut,
   BookIn,
   BooksOut,
   BookOut,
@@ -30,22 +31,30 @@ import {
   UnauthenticatedError,
   userIdForToken,
 } from "../auth/service.js";
-import { addBook, listBooks } from "../books/service.js";
 import {
+  addBook,
+  BookNotFoundError,
+  deleteBook,
+  listBooks,
+  ShelfFullError,
+  toggleBookRead,
+} from "../books/service.js";
+import {
+  ERR_BOOK_NOT_FOUND,
   ERR_INVALID_CREDENTIALS,
+  ERR_SHELF_FULL,
   ERR_SHELF_NAME_TAKEN,
   ERR_SHELF_NOT_FOUND,
   ERR_UNAUTHENTICATED,
   ERR_VALIDATION,
 } from "../errors.js";
-import { registry, stubResponses } from "../openapi.js";
+import { registry } from "../openapi.js";
 import {
   createShelf,
   deleteShelf,
   ShelfNameTakenError,
   ShelfNotFoundError,
 } from "../shelves/service.js";
-import { notImplemented } from "../stubs.js";
 
 export const router = Router();
 
@@ -381,6 +390,13 @@ router.post("/shelves/:shelfId/books", (req, res) => {
         });
         return;
       }
+      if (error instanceof ShelfFullError) {
+        res.status(ERR_SHELF_FULL.status).json({
+          code: ERR_SHELF_FULL.code,
+          message: error.message,
+        });
+        return;
+      }
       throw error;
     });
 });
@@ -391,11 +407,39 @@ registry.registerPath({
   path: "/books/:bookId",
   operationId: "patch_books_bookid",
   summary: "Toggle a book's read status. Another user's book is not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The book, with its read status toggled",
+      content: { "application/json": { schema: BookOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.patch("/books/:bookId", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("PATCH /books/:bookId"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  toggleBookRead(userId, req.params.bookId)
+    .then((book) => {
+      res.status(200).json(book);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof BookNotFoundError) {
+        res.status(ERR_BOOK_NOT_FOUND.status).json({
+          code: ERR_BOOK_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** Delete a book the user owns so it no longer appears. Another user's book is not found. */
@@ -404,9 +448,37 @@ registry.registerPath({
   path: "/books/:bookId",
   operationId: "delete_books_bookid",
   summary: "Delete a book the user owns so it no longer appears. Another user's book is not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The book was deleted",
+      content: { "application/json": { schema: BookDeleteOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.delete("/books/:bookId", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("DELETE /books/:bookId"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  deleteBook(userId, req.params.bookId)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof BookNotFoundError) {
+        res.status(ERR_BOOK_NOT_FOUND.status).json({
+          code: ERR_BOOK_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });

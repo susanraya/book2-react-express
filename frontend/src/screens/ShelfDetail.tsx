@@ -6,14 +6,14 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { MAX_BOOKS_PER_SHELF, DEFAULT_MAX_BOOKS_PER_SHELF } from "@/lib/config";
 import { DataForm } from "@/blocks";
 
 const { Button, Input, Label, Badge, Tabs, Empty } = UI;
 
 const { Plus, Check, Trash, ArrowLeft, AlertCircle } = Icons;
 
-const MAX_BOOKS_PER_SHELF = 10;
-const DEFAULT_LIMIT = 50;
+const DEFAULT_LIMIT = DEFAULT_MAX_BOOKS_PER_SHELF;
 const SHELF = { id: "shf_4c81", name: "Fiction", created_at: "4 March 2026" };
 
 const START_BOOKS = [

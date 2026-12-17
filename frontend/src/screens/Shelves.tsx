@@ -447,7 +447,7 @@ export default function Screen() {
                     if (e.key === "Escape" && confirmId === shelf.id) setConfirmId(null);
                   }}
                 >
-                  <div className="rowx flex items-center gap-4 px-4 py-4">
+                  <div className="rowx flex flex-wrap items-center gap-4 px-4 py-4">
                     <button
                       type="button"
                       className="fr flex flex-1 items-center gap-4 text-left"

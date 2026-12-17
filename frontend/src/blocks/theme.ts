@@ -61,7 +61,7 @@ const DEFAULTS: SlotTheme = {
     search:
       "w-64 rounded-[var(--brand-radius)] border border-[var(--brand-border)] bg-[var(--brand-surface)] px-3 py-1.5 text-sm",
     list: "grid gap-2 data-[layout=cards]:sm:grid-cols-2 data-[layout=cards]:lg:grid-cols-3",
-    item: "flex items-start gap-3 rounded-[var(--brand-radius)] border border-[var(--brand-border)] bg-[var(--brand-surface)] p-3 hover:bg-[var(--brand-hover)]",
+    item: "flex flex-wrap items-start gap-3 rounded-[var(--brand-radius)] border border-[var(--brand-border)] bg-[var(--brand-surface)] p-3 hover:bg-[var(--brand-hover)]",
     image: "h-12 w-12 shrink-0 rounded-[var(--brand-radius)] object-cover",
     itemTitle: "truncate text-sm font-medium",
     itemSubtitle: "truncate text-sm opacity-80",

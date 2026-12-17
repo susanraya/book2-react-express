@@ -46,3 +46,19 @@ export const ERR_SHELF_NOT_FOUND = {
   code: "SHELF_NOT_FOUND",
   message: "Shelf not found",
 } as const;
+
+/** PATCH /books/:bookId, DELETE /books/:bookId: no book with this id is owned (through
+ * its shelf) by the signed-in user. */
+export const ERR_BOOK_NOT_FOUND = {
+  status: 404,
+  code: "BOOK_NOT_FOUND",
+  message: "Book not found",
+} as const;
+
+/** POST /shelves/:shelfId/books: the shelf already holds the per-shelf book limit
+ * (AC-035 / US-015). */
+export const ERR_SHELF_FULL = {
+  status: 400,
+  code: "SHELF_FULL",
+  message: "This shelf is full",
+} as const;
