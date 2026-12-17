@@ -183,6 +183,16 @@ export interface components {
         AuthMeOut: {
             user: components["schemas"]["UserOut"];
         };
+        ShelfOut: {
+            /** @example f3b1c2d4-0000-4000-8000-000000000000 */
+            id: string;
+            /** @example Fiction */
+            name: string;
+        };
+        ShelfIn: {
+            /** @example Fiction */
+            name: string;
+        };
         SignupOut: {
             /** @example opaque-session-token */
             token: string;
@@ -237,7 +247,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorOut"];
                 };
             };
-            /** @description Invalid email or password */
+            /** @description invalid email or password */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -335,17 +345,46 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShelfIn"];
+            };
+        };
         responses: {
-            /** @description Not implemented yet */
-            200: {
+            /** @description The new shelf */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelfOut"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
+                };
+            };
+            /** @description No signed-in user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
+                };
+            };
+            /** @description A shelf with this name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
                 };
             };
         };

@@ -6,11 +6,17 @@
  * Every handler is a stub returning a placeholder. The shape comes from the approved
  * API spec; the behaviour does not exist yet.
  */
-import { randomUUID } from "node:crypto";
-
 import { Router, type Request, type Response } from "express";
 
-import { ApiErrorOut, AuthMeOut, SigninIn, SigninOut, SignoutOut } from "../api-models.js";
+import {
+  ApiErrorOut,
+  AuthMeOut,
+  ShelfIn,
+  ShelfOut,
+  SigninIn,
+  SigninOut,
+  SignoutOut,
+} from "../api-models.js";
 import {
   bearerToken,
   currentUser,
@@ -20,8 +26,14 @@ import {
   UnauthenticatedError,
   userIdForToken,
 } from "../auth/service.js";
-import { ERR_INVALID_CREDENTIALS, ERR_UNAUTHENTICATED, ERR_VALIDATION } from "../errors.js";
+import {
+  ERR_INVALID_CREDENTIALS,
+  ERR_SHELF_NAME_TAKEN,
+  ERR_UNAUTHENTICATED,
+  ERR_VALIDATION,
+} from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
+import { createShelf, ShelfNameTakenError } from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
@@ -186,15 +198,53 @@ registry.registerPath({
   path: "/shelves",
   operationId: "post_shelves",
   summary: "Create a shelf with a name up to 100 characters, unique per user.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: ShelfIn } } },
+  },
+  responses: {
+    201: {
+      description: "The new shelf",
+      content: { "application/json": { schema: ShelfOut } },
+    },
+    400: {
+      description: ERR_VALIDATION.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    409: {
+      description: ERR_SHELF_NAME_TAKEN.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.post("/shelves", (req, res) => {
-  if (!requireSession(req, res)) return;
-  // Full shelf persistence (uniqueness, 100-char limit) is not implemented yet; this
-  // only satisfies the access-control contract (AC-007 / AC-008): a signed-in caller
-  // gets back a real id for the shelf it asked to create.
-  const name = typeof req.body?.name === "string" ? req.body.name : undefined;
-  res.status(201).json({ id: randomUUID(), name });
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  const parsed = ShelfIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? ERR_VALIDATION.message;
+    res.status(ERR_VALIDATION.status).json({ code: ERR_VALIDATION.code, message });
+    return;
+  }
+
+  createShelf(userId, parsed.data)
+    .then((shelf) => {
+      res.status(201).json(shelf);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ShelfNameTakenError) {
+        res.status(ERR_SHELF_NAME_TAKEN.status).json({
+          code: ERR_SHELF_NAME_TAKEN.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found. */

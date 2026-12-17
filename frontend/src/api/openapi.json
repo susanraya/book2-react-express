@@ -99,6 +99,37 @@
           "user"
         ]
       },
+      "ShelfOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "f3b1c2d4-0000-4000-8000-000000000000"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ShelfIn": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -173,7 +204,7 @@
             }
           },
           "401": {
-            "description": "Invalid email or password",
+            "description": "invalid email or password",
             "content": {
               "application/json": {
                 "schema": {
@@ -264,16 +295,52 @@
       "post": {
         "operationId": "post_shelves",
         "summary": "Create a shelf with a name up to 100 characters, unique per user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShelfIn"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Not implemented yet",
+          "201": {
+            "description": "The new shelf",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/ShelfOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A shelf with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }

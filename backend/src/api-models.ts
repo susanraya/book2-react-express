@@ -79,3 +79,24 @@ export const SignoutOut = z
   })
   .openapi("SignoutOut");
 export type SignoutOut = z.infer<typeof SignoutOut>;
+
+/** POST /shelves request body. */
+export const ShelfIn = z
+  .object({
+    name: z
+      .string()
+      .min(1, "name is required")
+      .max(100, "name must be at most 100 characters")
+      .openapi({ example: "Fiction" }),
+  })
+  .openapi("ShelfIn");
+export type ShelfIn = z.infer<typeof ShelfIn>;
+
+/** A shelf, as returned by the shelves endpoints. */
+export const ShelfOut = z
+  .object({
+    id: z.string().openapi({ example: "f3b1c2d4-0000-4000-8000-000000000000" }),
+    name: z.string().openapi({ example: "Fiction" }),
+  })
+  .openapi("ShelfOut");
+export type ShelfOut = z.infer<typeof ShelfOut>;

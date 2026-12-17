@@ -70,6 +70,7 @@ export default function Screen() {
   const [note, setNote] = React.useState(null);
   const [confirmId, setConfirmId] = React.useState(null);
   const [addedId, setAddedId] = React.useState(null);
+  const [submitting, setSubmitting] = React.useState(false);
   const nameRef = React.useRef(null);
 
   React.useEffect(() => {
@@ -85,24 +86,38 @@ export default function Screen() {
   const q = query.trim().toLowerCase();
   const filtered = q ? shelves.filter((s) => s.name.toLowerCase().includes(q)) : shelves;
 
-  const createShelf = (e) => {
+  const createShelf = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const value = name.trim();
     if (!value) {
-      setNameError("Enter a name for the shelf.");
+      setNameError("A name is required.");
+      if (nameRef.current) nameRef.current.focus();
       return;
     }
     if (value.length > MAX_NAME) {
       setNameError("Keep the name to 100 characters. This one is " + value.length + ".");
+      if (nameRef.current) nameRef.current.focus();
       return;
     }
-    if (shelves.some((s) => s.name.toLowerCase() === value.toLowerCase())) {
-      setNameError("“" + value + "” is taken. You already have a shelf with that name.");
+
+    setSubmitting(true);
+    const { data, error, response } = await api.POST("/shelves", { body: { name: value } });
+    setSubmitting(false);
+
+    if (error) {
+      if (response && response.status === 409) {
+        setNameError("“" + value + "” is taken. You already have a shelf with that name.");
+      } else {
+        setNameError(error.message || "The shelf could not be created. Try again.");
+      }
+      if (nameRef.current) nameRef.current.focus();
       return;
     }
+
     const shelf = {
-      id: "sh_" + Math.floor(Math.random() * 9000 + 1000),
-      name: value,
+      id: data.id,
+      name: data.name,
       books: 0,
       created: "Today",
     };
@@ -281,6 +296,7 @@ export default function Screen() {
           </div>
           <Button
             type="submit"
+            disabled={submitting}
             className="fr sm:mt-[52px]"
             style={{
               backgroundColor: brand.primaryColor,
@@ -292,7 +308,7 @@ export default function Screen() {
             }}
           >
             <Plus size={16} aria-hidden="true" />
-            Create shelf
+            {submitting ? "Creating…" : "Create shelf"}
           </Button>
         </form>
       </section>

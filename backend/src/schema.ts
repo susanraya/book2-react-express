@@ -12,3 +12,16 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
 });
+
+/**
+ * A shelf a user created to organise their books. The name is unique per user; that
+ * uniqueness is enforced in `shelves/service.ts` (the hand-rolled `CREATE TABLE` in
+ * `db.ts` does not emit table-level unique constraints beyond a single column).
+ */
+export const shelves = pgTable("shelves", {
+  id: uuid("id").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  name: text("name").notNull(),
+});
