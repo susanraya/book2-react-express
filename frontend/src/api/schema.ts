@@ -176,6 +176,9 @@ export interface components {
             /** @example P@ssw0rd! */
             password: string;
         };
+        AuthMeOut: {
+            user: components["schemas"]["UserOut"];
+        };
         SignupOut: {
             /** @example opaque-session-token */
             token: string;
@@ -272,15 +275,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description The signed-in user */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["AuthMeOut"];
+                };
+            };
+            /** @description No signed-in user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorOut"];
                 };
             };
         };

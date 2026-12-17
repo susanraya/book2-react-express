@@ -10,13 +10,23 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 
-import { type SigninIn, type SigninOut, type SignupIn, type SignupOut } from "../api-models.js";
+import {
+  type AuthMeOut,
+  type SigninIn,
+  type SigninOut,
+  type SignupIn,
+  type SignupOut,
+} from "../api-models.js";
 import { db } from "../db.js";
-import { ERR_EMAIL_ALREADY_REGISTERED, ERR_INVALID_CREDENTIALS } from "../errors.js";
+import {
+  ERR_EMAIL_ALREADY_REGISTERED,
+  ERR_INVALID_CREDENTIALS,
+  ERR_UNAUTHENTICATED,
+} from "../errors.js";
 import { users } from "../schema.js";
-import { createSession } from "./session.js";
+import { createSession, userIdForToken } from "./session.js";
 
-export { createSession, userIdForToken } from "./session.js";
+export { bearerToken, createSession, userIdForToken } from "./session.js";
 
 const BCRYPT_ROUNDS = 10;
 
@@ -32,6 +42,14 @@ export class InvalidCredentialsError extends Error {
   constructor() {
     super(ERR_INVALID_CREDENTIALS.message);
     this.name = "InvalidCredentialsError";
+  }
+}
+
+/** Thrown by `currentUser` when no token was sent, or it does not match a live session. */
+export class UnauthenticatedError extends Error {
+  constructor() {
+    super(ERR_UNAUTHENTICATED.message);
+    this.name = "UnauthenticatedError";
   }
 }
 
@@ -80,4 +98,23 @@ export async function signin(input: SigninIn): Promise<SigninOut> {
   const token = createSession(account.id);
 
   return { token, user: { id: account.id, email: account.email } };
+}
+
+/**
+ * Restores the signed-in user for a bearer token, or throws UnauthenticatedError when
+ * there is no token, it matches no live session, or the account it names is gone.
+ */
+export async function currentUser(token: string | undefined): Promise<AuthMeOut> {
+  const userId = token ? userIdForToken(token) : undefined;
+  if (!userId) {
+    throw new UnauthenticatedError();
+  }
+
+  const database = await db();
+  const [account] = await database.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!account) {
+    throw new UnauthenticatedError();
+  }
+
+  return { user: { id: account.id, email: account.email } };
 }

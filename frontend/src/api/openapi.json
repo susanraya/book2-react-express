@@ -76,6 +76,17 @@
           "password"
         ]
       },
+      "AuthMeOut": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -189,14 +200,21 @@
         "summary": "Return the current signed-in user if the token is valid, so the SPA can restore session state.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The signed-in user",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/AuthMeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }

@@ -25,3 +25,10 @@ export const ERR_INVALID_CREDENTIALS = {
   code: "INVALID_CREDENTIALS",
   message: "Invalid email or password",
 } as const;
+
+/** GET /auth/me: no session token was sent, or it does not match a live session. */
+export const ERR_UNAUTHENTICATED = {
+  status: 401,
+  code: "UNAUTHENTICATED",
+  message: "No signed-in user",
+} as const;

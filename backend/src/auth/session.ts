@@ -20,3 +20,11 @@ export function createSession(userId: string): string {
 export function userIdForToken(token: string): string | undefined {
   return sessions.get(token);
 }
+
+/** The bearer token from an `Authorization` header, or undefined when there is none. */
+export function bearerToken(header: string | undefined): string | undefined {
+  if (!header) return undefined;
+  const [scheme, token] = header.split(" ");
+  if (scheme?.toLowerCase() !== "bearer" || !token) return undefined;
+  return token;
+}

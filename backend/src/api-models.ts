@@ -46,6 +46,14 @@ export const SignupOut = z
   .openapi("SignupOut");
 export type SignupOut = z.infer<typeof SignupOut>;
 
+/** GET /auth/me success response: the signed-in user restored from the session token. */
+export const AuthMeOut = z
+  .object({
+    user: UserOut,
+  })
+  .openapi("AuthMeOut");
+export type AuthMeOut = z.infer<typeof AuthMeOut>;
+
 /** POST /auth/signin request body. */
 export const SigninIn = z
   .object({

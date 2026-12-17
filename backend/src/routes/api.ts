@@ -8,9 +8,15 @@
  */
 import { Router } from "express";
 
-import { ApiErrorOut, SigninIn, SigninOut } from "../api-models.js";
-import { InvalidCredentialsError, signin } from "../auth/service.js";
-import { ERR_INVALID_CREDENTIALS, ERR_VALIDATION } from "../errors.js";
+import { ApiErrorOut, AuthMeOut, SigninIn, SigninOut } from "../api-models.js";
+import {
+  bearerToken,
+  currentUser,
+  InvalidCredentialsError,
+  signin,
+  UnauthenticatedError,
+} from "../auth/service.js";
+import { ERR_INVALID_CREDENTIALS, ERR_UNAUTHENTICATED, ERR_VALIDATION } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { notImplemented } from "../stubs.js";
 
@@ -84,10 +90,34 @@ registry.registerPath({
   operationId: "get_auth_me",
   summary:
     "Return the current signed-in user if the token is valid, so the SPA can restore session state.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The signed-in user",
+      content: { "application/json": { schema: AuthMeOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
-router.get("/auth/me", (_req, res) => {
-  res.json(notImplemented("GET /auth/me"));
+router.get("/auth/me", (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+
+  currentUser(token)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof UnauthenticatedError) {
+        res.status(ERR_UNAUTHENTICATED.status).json({
+          code: ERR_UNAUTHENTICATED.code,
+          message: ERR_UNAUTHENTICATED.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** List the signed-in user's shelves by name. */

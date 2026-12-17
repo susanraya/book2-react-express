@@ -1,9 +1,11 @@
-import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import React from "react";
+import { Location, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import SignIn from "@/screens/SignIn";
 import SignUp from "@/screens/SignUp";
 import Shelves from "@/screens/Shelves";
 import ShelfDetail from "@/screens/ShelfDetail";
+import { checkSession, isPublicRoute, type SessionStatus } from "@/lib/auth";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -45,16 +47,50 @@ function Shell() {
   );
 }
 
+// AC-008, AC-009: a signed-out visitor is restricted to Sign In and Sign Up. Any other
+// route is only reachable once the session held by /auth/me is confirmed; until then (or
+// if it fails) nothing behind the guard renders, so no shelf or book data is shown.
+function RequireSession({ children }: { children: React.ReactElement }) {
+  const location: Location = useLocation();
+  const [status, setStatus] = React.useState<SessionStatus>("checking");
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setStatus("checking");
+    checkSession().then((signedIn) => {
+      if (!cancelled) setStatus(signedIn ? "signed-in" : "signed-out");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.pathname]);
+
+  if (status === "checking") return null;
+  if (status === "signed-out") return <Navigate to="/sign-in" replace />;
+  return children;
+}
+
 export default function App() {
+  const location = useLocation();
+
+  if (!isPublicRoute(location.pathname)) {
+    return (
+      <RequireSession>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="/shelves" element={<Shelves />} />
+            <Route path="/shelf-detail" element={<ShelfDetail />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/sign-in" replace />} />
+        </Routes>
+      </RequireSession>
+    );
+  }
+
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/sign-up" element={<SignUp />} />
-      <Route element={<Shell />}>
-        <Route path="/shelves" element={<Shelves />} />
-        <Route path="/shelf-detail" element={<ShelfDetail />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/sign-in" replace />} />
     </Routes>
   );
 }
