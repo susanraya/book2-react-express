@@ -23,7 +23,7 @@ export const ERR_VALIDATION = {
 export const ERR_INVALID_CREDENTIALS = {
   status: 401,
   code: "INVALID_CREDENTIALS",
-  message: "Invalid email or password",
+  message: "invalid email or password",
 } as const;
 
 /** GET /auth/me: no session token was sent, or it does not match a live session. */

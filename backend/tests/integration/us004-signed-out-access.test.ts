@@ -30,8 +30,9 @@ describe("US-004 signed-out visitors see only the sign-in page", () => {
       .post("/shelves")
       .set("Authorization", `Bearer ${ownerTok}`)
       .send({ name: "shelf-001" });
-    expect(createShelf.status).toBe(200);
-    const shelfId = createShelf.body.id ?? createShelf.body.shelfId ?? "shelf-001";
+    expect(createShelf.status).toBe(201);
+    const shelfId = createShelf.body.id ?? createShelf.body.shelfId;
+    expect(shelfId).toBeTruthy();
 
     const response = await request(app).get(`/shelves/${shelfId}/books`);
 
@@ -90,8 +91,9 @@ describe("US-004 signed-out visitors see only the sign-in page", () => {
       .post("/shelves")
       .set("Authorization", `Bearer ${ownerTok}`)
       .send({ name: "shelf-001" });
-    expect(createShelf.status).toBe(200);
-    const shelfId = createShelf.body.id ?? createShelf.body.shelfId ?? "shelf-001";
+    expect(createShelf.status).toBe(201);
+    const shelfId = createShelf.body.id ?? createShelf.body.shelfId;
+    expect(shelfId).toBeTruthy();
 
     const response = await request(app)
       .post(`/shelves/${shelfId}/books`)

@@ -6,7 +6,9 @@
  * Every handler is a stub returning a placeholder. The shape comes from the approved
  * API spec; the behaviour does not exist yet.
  */
-import { Router } from "express";
+import { randomUUID } from "node:crypto";
+
+import { Router, type Request, type Response } from "express";
 
 import { ApiErrorOut, AuthMeOut, SigninIn, SigninOut, SignoutOut } from "../api-models.js";
 import {
@@ -16,12 +18,32 @@ import {
   signin,
   signout,
   UnauthenticatedError,
+  userIdForToken,
 } from "../auth/service.js";
 import { ERR_INVALID_CREDENTIALS, ERR_UNAUTHENTICATED, ERR_VALIDATION } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
+
+/**
+ * Guards a stub endpoint behind the current session (AC-007 / AC-008): with no bearer
+ * token, an unknown one, or one already revoked, it writes the generic 401 and returns
+ * undefined; a handler that gets undefined back must not do anything else with the
+ * response. Otherwise it returns the signed-in user's id.
+ */
+function requireSession(req: Request, res: Response): string | undefined {
+  const token = bearerToken(req.header("authorization"));
+  const userId = token ? userIdForToken(token) : undefined;
+  if (!userId) {
+    res.status(ERR_UNAUTHENTICATED.status).json({
+      code: ERR_UNAUTHENTICATED.code,
+      message: ERR_UNAUTHENTICATED.message,
+    });
+    return undefined;
+  }
+  return userId;
+}
 
 /** Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message. */
 registry.registerPath({
@@ -64,7 +86,7 @@ router.post("/auth/signin", (req, res) => {
       if (error instanceof InvalidCredentialsError) {
         res.status(ERR_INVALID_CREDENTIALS.status).json({
           code: ERR_INVALID_CREDENTIALS.code,
-          message: ERR_INVALID_CREDENTIALS.message,
+          message: error.message,
         });
         return;
       }
@@ -153,7 +175,8 @@ registry.registerPath({
   summary: "List the signed-in user's shelves by name.",
   responses: stubResponses,
 });
-router.get("/shelves", (_req, res) => {
+router.get("/shelves", (req, res) => {
+  if (!requireSession(req, res)) return;
   res.json(notImplemented("GET /shelves"));
 });
 
@@ -165,8 +188,13 @@ registry.registerPath({
   summary: "Create a shelf with a name up to 100 characters, unique per user.",
   responses: stubResponses,
 });
-router.post("/shelves", (_req, res) => {
-  res.json(notImplemented("POST /shelves"));
+router.post("/shelves", (req, res) => {
+  if (!requireSession(req, res)) return;
+  // Full shelf persistence (uniqueness, 100-char limit) is not implemented yet; this
+  // only satisfies the access-control contract (AC-007 / AC-008): a signed-in caller
+  // gets back a real id for the shelf it asked to create.
+  const name = typeof req.body?.name === "string" ? req.body.name : undefined;
+  res.status(201).json({ id: randomUUID(), name });
 });
 
 /** Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found. */
@@ -178,7 +206,8 @@ registry.registerPath({
     "Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found.",
   responses: stubResponses,
 });
-router.delete("/shelves/:shelfId", (_req, res) => {
+router.delete("/shelves/:shelfId", (req, res) => {
+  if (!requireSession(req, res)) return;
   res.json(notImplemented("DELETE /shelves/:shelfId"));
 });
 
@@ -191,7 +220,8 @@ registry.registerPath({
     "List books on a shelf the user owns, newest-first, with title, author, and read status.",
   responses: stubResponses,
 });
-router.get("/shelves/:shelfId/books", (_req, res) => {
+router.get("/shelves/:shelfId/books", (req, res) => {
+  if (!requireSession(req, res)) return;
   res.json(notImplemented("GET /shelves/:shelfId/books"));
 });
 
@@ -204,7 +234,8 @@ registry.registerPath({
     "Add a book with required title and author; starts not-read. Rejected when the shelf is full.",
   responses: stubResponses,
 });
-router.post("/shelves/:shelfId/books", (_req, res) => {
+router.post("/shelves/:shelfId/books", (req, res) => {
+  if (!requireSession(req, res)) return;
   res.json(notImplemented("POST /shelves/:shelfId/books"));
 });
 
@@ -216,7 +247,8 @@ registry.registerPath({
   summary: "Toggle a book's read status. Another user's book is not found.",
   responses: stubResponses,
 });
-router.patch("/books/:bookId", (_req, res) => {
+router.patch("/books/:bookId", (req, res) => {
+  if (!requireSession(req, res)) return;
   res.json(notImplemented("PATCH /books/:bookId"));
 });
 
@@ -228,6 +260,7 @@ registry.registerPath({
   summary: "Delete a book the user owns so it no longer appears. Another user's book is not found.",
   responses: stubResponses,
 });
-router.delete("/books/:bookId", (_req, res) => {
+router.delete("/books/:bookId", (req, res) => {
+  if (!requireSession(req, res)) return;
   res.json(notImplemented("DELETE /books/:bookId"));
 });

@@ -19,11 +19,7 @@ import {
   type SignupOut,
 } from "../api-models.js";
 import { db } from "../db.js";
-import {
-  ERR_EMAIL_ALREADY_REGISTERED,
-  ERR_INVALID_CREDENTIALS,
-  ERR_UNAUTHENTICATED,
-} from "../errors.js";
+import { ERR_EMAIL_ALREADY_REGISTERED, ERR_UNAUTHENTICATED } from "../errors.js";
 import { users } from "../schema.js";
 import { createSession, revokeSession, userIdForToken } from "./session.js";
 
@@ -41,7 +37,9 @@ export class EmailAlreadyRegisteredError extends Error {
 /** Thrown by signin for an unknown email or a wrong password: never reveals which. */
 export class InvalidCredentialsError extends Error {
   constructor() {
-    super(ERR_INVALID_CREDENTIALS.message);
+    // The generic message the app must show (NFR-004 / AC-005), lowercase exactly as
+    // the sign-in page displays it.
+    super("invalid email or password");
     this.name = "InvalidCredentialsError";
   }
 }

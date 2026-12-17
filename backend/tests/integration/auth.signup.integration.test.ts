@@ -26,7 +26,7 @@ describe("US-001 signup", () => {
     const meResponse = await request(app).get("/auth/me").set("Authorization", `Bearer ${tok}`);
 
     expect(meResponse.status).toBe(200);
-    expect(meResponse.body.email).toBe("alice@example.com");
+    expect(meResponse.body.user.email).toBe("alice@example.com");
     expect(JSON.stringify(meResponse.body)).not.toContain(pw);
   });
 
