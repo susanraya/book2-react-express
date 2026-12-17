@@ -54,3 +54,11 @@ export const ERR_BOOK_NOT_FOUND = {
   code: "BOOK_NOT_FOUND",
   message: "Book not found",
 } as const;
+
+/** POST /shelves/:shelfId/books: the shelf already holds the per-shelf book limit
+ * (AC-035 / US-015). */
+export const ERR_SHELF_FULL = {
+  status: 400,
+  code: "SHELF_FULL",
+  message: "This shelf is full",
+} as const;

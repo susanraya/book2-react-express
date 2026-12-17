@@ -10,7 +10,7 @@ import { and, eq } from "drizzle-orm";
 
 import { type BookDeleteOut, type BookIn, type BookOut, type BooksOut } from "../api-models.js";
 import { db } from "../db.js";
-import { ERR_BOOK_NOT_FOUND } from "../errors.js";
+import { ERR_BOOK_NOT_FOUND, ERR_SHELF_FULL } from "../errors.js";
 import { books, shelves } from "../schema.js";
 import { ShelfNotFoundError } from "../shelves/service.js";
 
@@ -21,6 +21,27 @@ export class BookNotFoundError extends Error {
     super(ERR_BOOK_NOT_FOUND.message);
     this.name = "BookNotFoundError";
   }
+}
+
+/** Thrown by `addBook` when the shelf already holds the per-shelf book limit (AC-035 / US-015). */
+export class ShelfFullError extends Error {
+  constructor() {
+    super(ERR_SHELF_FULL.message);
+    this.name = "ShelfFullError";
+  }
+}
+
+/** The per-shelf book limit when MAX_BOOKS_PER_SHELF is not explicitly set (AC-035). */
+const DEFAULT_MAX_BOOKS_PER_SHELF = 50;
+
+/** Reads the configured per-shelf book limit, falling back to the default (AC-035). */
+function maxBooksPerShelf(): number {
+  const configured = process.env.MAX_BOOKS_PER_SHELF;
+  if (configured === undefined || configured === "") {
+    return DEFAULT_MAX_BOOKS_PER_SHELF;
+  }
+  const parsed = Number(configured);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_BOOKS_PER_SHELF;
 }
 
 async function ownedShelfId(
@@ -45,6 +66,14 @@ async function ownedShelfId(
 export async function addBook(userId: string, shelfId: string, input: BookIn): Promise<BookOut> {
   const database = await db();
   await ownedShelfId(database, userId, shelfId);
+
+  const existing = await database
+    .select({ id: books.id })
+    .from(books)
+    .where(eq(books.shelfId, shelfId));
+  if (existing.length >= maxBooksPerShelf()) {
+    throw new ShelfFullError();
+  }
 
   const id = randomUUID();
   const [created] = await database

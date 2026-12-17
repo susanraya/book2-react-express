@@ -36,11 +36,13 @@ import {
   BookNotFoundError,
   deleteBook,
   listBooks,
+  ShelfFullError,
   toggleBookRead,
 } from "../books/service.js";
 import {
   ERR_BOOK_NOT_FOUND,
   ERR_INVALID_CREDENTIALS,
+  ERR_SHELF_FULL,
   ERR_SHELF_NAME_TAKEN,
   ERR_SHELF_NOT_FOUND,
   ERR_UNAUTHENTICATED,
@@ -384,6 +386,13 @@ router.post("/shelves/:shelfId/books", (req, res) => {
       if (error instanceof ShelfNotFoundError) {
         res.status(ERR_SHELF_NOT_FOUND.status).json({
           code: ERR_SHELF_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      if (error instanceof ShelfFullError) {
+        res.status(ERR_SHELF_FULL.status).json({
+          code: ERR_SHELF_FULL.code,
           message: error.message,
         });
         return;
