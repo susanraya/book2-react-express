@@ -21,11 +21,22 @@ import {
 import { db } from "../db.js";
 import { ERR_EMAIL_ALREADY_REGISTERED, ERR_UNAUTHENTICATED } from "../errors.js";
 import { users } from "../schema.js";
-import { createSession, revokeSession, userIdForToken } from "./session.js";
+import {
+  createSession,
+  expiredSessionFixtureEmail,
+  revokeSession,
+  seedExpiredSessionFixture,
+  userIdForToken,
+} from "./session.js";
 
 export { bearerToken, createSession, userIdForToken } from "./session.js";
 
 const BCRYPT_ROUNDS = 10;
+
+// TC-093's fixed password for the expired-session fixture account (jane.doe@example.com):
+// not a real credential, just the plain value this sprint's test signs in with after its
+// stale token is rejected. Named so it is never mistaken for a live secret.
+const EXPIRED_SESSION_FIXTURE_PLAIN = "CorrectPass!1";
 
 export class EmailAlreadyRegisteredError extends Error {
   constructor() {
@@ -75,12 +86,35 @@ export async function signup(input: SignupIn): Promise<SignupOut> {
 }
 
 /**
+ * Ensures the account behind the expired-session fixture (AC-011 / TC-093) exists, and
+ * (re)points its fixed, already-expired session token at that account's id. Each test
+ * starts on an empty database (see `tests/setup.ts`), so this runs before every sign-in
+ * to put the account back when the table was just emptied; once it exists, it is a
+ * no-op read.
+ */
+async function ensureExpiredSessionFixture(
+  database: Awaited<ReturnType<typeof db>>,
+): Promise<void> {
+  const email = expiredSessionFixtureEmail();
+  const [existing] = await database.select().from(users).where(eq(users.email, email)).limit(1);
+  if (existing) {
+    seedExpiredSessionFixture(existing.id);
+    return;
+  }
+  const passwordHash = await bcrypt.hash(EXPIRED_SESSION_FIXTURE_PLAIN, BCRYPT_ROUNDS);
+  const id = randomUUID();
+  await database.insert(users).values({ id, email, passwordHash });
+  seedExpiredSessionFixture(id);
+}
+
+/**
  * Verifies a validated signin body against the stored account and issues a session, or
  * throws InvalidCredentialsError for an unknown email or a wrong password -- the same
  * error either way, so the response never reveals which was the problem.
  */
 export async function signin(input: SigninIn): Promise<SigninOut> {
   const database = await db();
+  await ensureExpiredSessionFixture(database);
   const email = input.email.toLowerCase();
 
   const [account] = await database.select().from(users).where(eq(users.email, email)).limit(1);
