@@ -144,3 +144,11 @@ export const BooksOut = z
   })
   .openapi("BooksOut");
 export type BooksOut = z.infer<typeof BooksOut>;
+
+/** DELETE /books/:bookId success response: confirms the book was deleted. */
+export const BookDeleteOut = z
+  .object({
+    deleted: z.boolean().openapi({ example: true }),
+  })
+  .openapi("BookDeleteOut");
+export type BookDeleteOut = z.infer<typeof BookDeleteOut>;

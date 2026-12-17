@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { and, desc, eq } from "drizzle-orm";
 
-import { type BookIn, type BookOut, type BooksOut } from "../api-models.js";
+import { type BookDeleteOut, type BookIn, type BookOut, type BooksOut } from "../api-models.js";
 import { db } from "../db.js";
 import { ERR_BOOK_NOT_FOUND, ERR_SHELF_FULL } from "../errors.js";
 import { books, shelves } from "../schema.js";
@@ -123,4 +123,28 @@ export async function toggleRead(userId: string, bookId: string): Promise<BookOu
     .returning({ id: books.id, title: books.title, author: books.author, read: books.read });
 
   return updated;
+}
+
+/**
+ * Deletes a book the signed-in user owns (AC-031), freeing up a slot on its shelf so a
+ * new book can be added again (AC-032). Throws BookNotFoundError when no book with this
+ * id is owned by the signed-in user (its shelf belongs to someone else, or the id is
+ * unknown).
+ */
+export async function deleteBook(userId: string, bookId: string): Promise<BookDeleteOut> {
+  const database = await db();
+
+  const existing = await database
+    .select({ id: books.id })
+    .from(books)
+    .innerJoin(shelves, eq(books.shelfId, shelves.id))
+    .where(and(eq(books.id, bookId), eq(shelves.userId, userId)))
+    .limit(1);
+  if (existing.length === 0) {
+    throw new BookNotFoundError();
+  }
+
+  await database.delete(books).where(eq(books.id, bookId));
+
+  return { deleted: true };
 }

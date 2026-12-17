@@ -6,7 +6,7 @@ import Screen from "./ShelfDetail";
 import { api } from "@/api/client";
 
 vi.mock("@/api/client", () => ({
-  api: { GET: vi.fn(), POST: vi.fn(), PATCH: vi.fn() },
+  api: { GET: vi.fn(), POST: vi.fn(), PATCH: vi.fn(), DELETE: vi.fn() },
 }));
 
 const navigateMock = vi.fn();
@@ -37,6 +37,7 @@ describe("Shelf screen - books list", () => {
     vi.mocked(api.GET).mockReset();
     vi.mocked(api.POST).mockReset();
     vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
   });
 
   it("[AC-027] lists the shelf's books newest-first with title, author, and read status", async () => {
@@ -202,5 +203,90 @@ describe("Shelf screen - add a book", () => {
 
     expect(await screen.findByText("This shelf is full.")).toBeInTheDocument();
     expect(screen.queryByText("The Rings of Saturn")).not.toBeInTheDocument();
+  });
+});
+
+describe("Shelf screen - delete a book", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { books: DEFAULT_BOOKS },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+  });
+
+  it("[AC-031] removes the book from the shelf's list once the server confirms the delete", async () => {
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: { id: "bk_91" },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    renderScreen();
+    await screen.findByText("Orbital");
+
+    const orbitalItem = screen.getByText("Orbital").closest("li") as HTMLElement;
+    fireEvent.click(within(orbitalItem).getByRole("button", { name: "Delete Orbital" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete book" }));
+
+    expect(api.DELETE).toHaveBeenCalledWith("/books/bk_91");
+    await screen.findByText("Deleted Orbital from Fiction.");
+    expect(screen.queryByText("Orbital")).not.toBeInTheDocument();
+  });
+
+  it("[AC-032] frees shelf capacity so the add form shows again once a full shelf drops a book", async () => {
+    const books = Array.from({ length: 10 }, (_, i) => ({
+      id: "bk_" + i,
+      title: "Book " + i,
+      author: "Author " + i,
+      read: false,
+    }));
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { books },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: { id: "bk_0" },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    renderScreen();
+    await screen.findByText("Book 0");
+
+    expect(screen.getByText("This shelf is full.")).toBeInTheDocument();
+
+    const firstItem = screen.getByText("Book 0").closest("li") as HTMLElement;
+    fireEvent.click(within(firstItem).getByRole("button", { name: "Delete Book 0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete book" }));
+
+    await screen.findByText("Deleted Book 0 from Fiction.");
+    expect(screen.queryByText("This shelf is full.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to shelf" })).toBeInTheDocument();
+  });
+
+  it("[AC-031] reports an error and keeps the book when the delete fails", async () => {
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: undefined,
+      error: { code: "BOOK_NOT_FOUND", message: "Book not found" },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    renderScreen();
+    await screen.findByText("Orbital");
+
+    const orbitalItem = screen.getByText("Orbital").closest("li") as HTMLElement;
+    fireEvent.click(within(orbitalItem).getByRole("button", { name: "Delete Orbital" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete book" }));
+
+    expect(
+      await screen.findByText("Could not delete Orbital. Please try again."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Orbital")).toBeInTheDocument();
   });
 });

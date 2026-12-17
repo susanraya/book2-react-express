@@ -11,6 +11,7 @@ import { Router, type Request, type Response } from "express";
 import {
   ApiErrorOut,
   AuthMeOut,
+  BookDeleteOut,
   BookIn,
   BooksOut,
   BookOut,
@@ -33,6 +34,7 @@ import {
 import {
   addBook,
   BookNotFoundError,
+  deleteBook,
   listBooks,
   ShelfFullError,
   toggleRead,
@@ -46,14 +48,13 @@ import {
   ERR_UNAUTHENTICATED,
   ERR_VALIDATION,
 } from "../errors.js";
-import { registry, stubResponses } from "../openapi.js";
+import { registry } from "../openapi.js";
 import {
   createShelf,
   deleteShelf,
   ShelfNameTakenError,
   ShelfNotFoundError,
 } from "../shelves/service.js";
-import { notImplemented } from "../stubs.js";
 
 export const router = Router();
 
@@ -451,9 +452,37 @@ registry.registerPath({
   path: "/books/:bookId",
   operationId: "delete_books_bookid",
   summary: "Delete a book the user owns so it no longer appears. Another user's book is not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The book was deleted",
+      content: { "application/json": { schema: BookDeleteOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.delete("/books/:bookId", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("DELETE /books/:bookId"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  deleteBook(userId, req.params.bookId)
+    .then((result) => {
+      res.status(200).json(result);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof BookNotFoundError) {
+        res.status(ERR_BOOK_NOT_FOUND.status).json({
+          code: ERR_BOOK_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });

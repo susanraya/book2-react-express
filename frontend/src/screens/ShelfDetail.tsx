@@ -127,9 +127,18 @@ export default function Screen() {
     setMessage(data.title + " is now marked " + (data.read ? "read" : "not read") + ".");
   };
 
-  const remove = (b) => {
+  // AC-031, AC-032: the book is only removed from the list once DELETE /books/:bookId
+  // confirms it, so the shelf's count (and whether it is still full) always reflects
+  // what the server holds rather than an optimistic guess.
+  const remove = async (b) => {
+    const { error } = await api.DELETE(`/books/${b.id}` as never);
+    if (error) {
+      setMessage("Could not delete " + b.title + ". Please try again.");
+      return;
+    }
     setBooks(books.filter((x) => x.id !== b.id));
     setConfirmId(null);
+    setServerFull(false);
     setMessage("Deleted " + b.title + " from " + SHELF.name + ".");
   };
 

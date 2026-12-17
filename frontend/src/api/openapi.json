@@ -202,6 +202,18 @@
           "author"
         ]
       },
+      "BookDeleteOut": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -624,14 +636,31 @@
         "summary": "Delete a book the user owns so it no longer appears. Another user's book is not found.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The book was deleted",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/BookDeleteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Book not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorOut"
                 }
               }
             }
