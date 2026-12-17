@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
@@ -8,9 +8,8 @@ import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { DataForm } from "@/blocks";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Badge, Tabs, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Plus, Check, Trash, ArrowLeft, AlertCircle } = Icons;
 
 const MAX_BOOKS_PER_SHELF = 10;
@@ -18,14 +17,50 @@ const DEFAULT_LIMIT = 50;
 const SHELF = { id: "shf_4c81", name: "Fiction", created_at: "4 March 2026" };
 
 const START_BOOKS = [
-  { id: "bk_91", title: "Orbital", author: "Samantha Harvey", is_read: false, added: "16 Dec 2026" },
-  { id: "bk_88", title: "The Bee Sting", author: "Paul Murray", is_read: true, added: "14 Dec 2026" },
+  {
+    id: "bk_91",
+    title: "Orbital",
+    author: "Samantha Harvey",
+    is_read: false,
+    added: "16 Dec 2026",
+  },
+  {
+    id: "bk_88",
+    title: "The Bee Sting",
+    author: "Paul Murray",
+    is_read: true,
+    added: "14 Dec 2026",
+  },
   { id: "bk_84", title: "Piranesi", author: "Susanna Clarke", is_read: true, added: "9 Dec 2026" },
   { id: "bk_79", title: "Trust", author: "Hernan Diaz", is_read: false, added: "5 Dec 2026" },
-  { id: "bk_72", title: "Small Things Like These", author: "Claire Keegan", is_read: true, added: "1 Dec 2026" },
-  { id: "bk_66", title: "The Overstory", author: "Richard Powers", is_read: false, added: "24 Nov 2026" },
-  { id: "bk_61", title: "Lincoln in the Bardo", author: "George Saunders", is_read: true, added: "18 Nov 2026" },
-  { id: "bk_58", title: "A Ghost in the Throat", author: "Doireann Ni Ghriofa", is_read: false, added: "11 Nov 2026" },
+  {
+    id: "bk_72",
+    title: "Small Things Like These",
+    author: "Claire Keegan",
+    is_read: true,
+    added: "1 Dec 2026",
+  },
+  {
+    id: "bk_66",
+    title: "The Overstory",
+    author: "Richard Powers",
+    is_read: false,
+    added: "24 Nov 2026",
+  },
+  {
+    id: "bk_61",
+    title: "Lincoln in the Bardo",
+    author: "George Saunders",
+    is_read: true,
+    added: "18 Nov 2026",
+  },
+  {
+    id: "bk_58",
+    title: "A Ghost in the Throat",
+    author: "Doireann Ni Ghriofa",
+    is_read: false,
+    added: "11 Nov 2026",
+  },
 ];
 
 const SPINE_HEIGHTS = [34, 26, 30, 22, 36, 28, 32, 24, 30, 26];
@@ -55,7 +90,10 @@ export default function Screen() {
 
   React.useEffect(() => {
     const t = setTimeout(() => setStatus("ready"), 650);
-    return () => { clearTimeout(t); clearTimeout(timer.current); };
+    return () => {
+      clearTimeout(t);
+      clearTimeout(timer.current);
+    };
   }, []);
 
   const refresh = () => {
@@ -66,7 +104,11 @@ export default function Screen() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       if (n % 2 === 1) setStatus("error");
-      else { setStatus("ready"); setSynced("just now"); setMessage("Shelf updated."); }
+      else {
+        setStatus("ready");
+        setSynced("just now");
+        setMessage("Shelf updated.");
+      }
     }, 650);
   };
 
@@ -115,7 +157,10 @@ export default function Screen() {
   };
 
   return (
-    <div className="min-h-full" style={{ backgroundColor: BG, color: FG, fontFamily: brand.fontBody }}>
+    <div
+      className="min-h-full"
+      style={{ backgroundColor: BG, color: FG, fontFamily: brand.fontBody }}
+    >
       <style>{`
         @keyframes b2RowIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
         @keyframes b2Fade { from { opacity: 0; } to { opacity: 1; } }
@@ -138,7 +183,9 @@ export default function Screen() {
         </Button>
 
         <header className="mt-4">
-          <h1 style={{ fontFamily: brand.fontHeading, fontSize: 24, lineHeight: 1.2 }}>{SHELF.name}</h1>
+          <h1 style={{ fontFamily: brand.fontHeading, fontSize: 24, lineHeight: 1.2 }}>
+            {SHELF.name}
+          </h1>
           <p className="mt-1" style={{ fontSize: 14, color: MUTED }}>
             Your shelf, created {SHELF.created_at}. Newest books first.
           </p>
@@ -203,8 +250,9 @@ export default function Screen() {
               <div>
                 <p style={{ fontSize: 16 }}>This shelf is full.</p>
                 <p className="mt-1" style={{ fontSize: 14, color: MUTED }}>
-                  {SHELF.name} holds {MAX_BOOKS_PER_SHELF} of {MAX_BOOKS_PER_SHELF} books, the limit this server sets
-                  with MAX_BOOKS_PER_SHELF. Delete a book below to make room, or start another shelf.
+                  {SHELF.name} holds {MAX_BOOKS_PER_SHELF} of {MAX_BOOKS_PER_SHELF} books, the limit
+                  this server sets with MAX_BOOKS_PER_SHELF. Delete a book below to make room, or
+                  start another shelf.
                 </p>
                 <Button
                   variant="secondary"
@@ -221,7 +269,12 @@ export default function Screen() {
             <div className="mt-4 border p-6" style={{ borderColor: LINE, borderRadius: R }}>
               <DataForm
                 fields={[
-                  { key: "title", label: "Title", required: true, placeholder: "The Rings of Saturn" },
+                  {
+                    key: "title",
+                    label: "Title",
+                    required: true,
+                    placeholder: "The Rings of Saturn",
+                  },
                   { key: "author", label: "Author", required: true, placeholder: "W. G. Sebald" },
                 ]}
                 submitLabel="Add to shelf"
@@ -229,8 +282,8 @@ export default function Screen() {
                 onSubmit={addBook}
               />
               <p className="mt-4" style={{ fontSize: 13, color: MUTED }}>
-                Title and author are both required. This server allows {MAX_BOOKS_PER_SHELF} books per shelf
-                (MAX_BOOKS_PER_SHELF); the default is {DEFAULT_LIMIT}.
+                Title and author are both required. This server allows {MAX_BOOKS_PER_SHELF} books
+                per shelf (MAX_BOOKS_PER_SHELF); the default is {DEFAULT_LIMIT}.
               </p>
             </div>
           )}
@@ -261,7 +314,12 @@ export default function Screen() {
             <Tabs tabs={tabs} active={tab} onChange={setTab} />
           </div>
 
-          <p role="status" aria-live="polite" className="b2-fade mt-4 min-h-[20px]" style={{ fontSize: 13, color: MUTED }}>
+          <p
+            role="status"
+            aria-live="polite"
+            className="b2-fade mt-4 min-h-[20px]"
+            style={{ fontSize: 13, color: MUTED }}
+          >
             {message}
           </p>
 
@@ -270,10 +328,18 @@ export default function Screen() {
               <ul className="divide-y px-6" style={{ borderColor: LINE }}>
                 {[0, 1, 2, 3].map((i) => (
                   <li key={i} className="flex animate-pulse items-start gap-4 py-4">
-                    <span style={{ width: 8, height: 40, borderRadius: 2, backgroundColor: WASH }} />
+                    <span
+                      style={{ width: 8, height: 40, borderRadius: 2, backgroundColor: WASH }}
+                    />
                     <div className="flex-1 space-y-2">
-                      <div className="h-4 w-48" style={{ backgroundColor: WASH, borderRadius: 4 }} />
-                      <div className="h-3 w-32" style={{ backgroundColor: WASH, borderRadius: 4 }} />
+                      <div
+                        className="h-4 w-48"
+                        style={{ backgroundColor: WASH, borderRadius: 4 }}
+                      />
+                      <div
+                        className="h-3 w-32"
+                        style={{ backgroundColor: WASH, borderRadius: 4 }}
+                      />
                     </div>
                   </li>
                 ))}
@@ -289,8 +355,8 @@ export default function Screen() {
                 <div>
                   <p style={{ fontSize: 16 }}>The shelf did not answer.</p>
                   <p className="mt-1" style={{ fontSize: 14, color: MUTED }}>
-                    The request for {SHELF.name} timed out, so nothing was changed. The {books.length} books you see
-                    elsewhere are the copy loaded {synced}.
+                    The request for {SHELF.name} timed out, so nothing was changed. The{" "}
+                    {books.length} books you see elsewhere are the copy loaded {synced}.
                   </p>
                   <Button
                     onClick={refresh}
@@ -327,13 +393,18 @@ export default function Screen() {
                   title="Nothing on this shelf matches"
                   description={
                     q
-                      ? 'No book here has "' + query.trim() + '" in its title or author. Try a shorter word, or show all books.'
+                      ? 'No book here has "' +
+                        query.trim() +
+                        '" in its title or author. Try a shorter word, or show all books.'
                       : "You have no books with that read status on this shelf yet."
                   }
                   action={
                     <Button
                       variant="secondary"
-                      onClick={() => { setQuery(""); setTab("all"); }}
+                      onClick={() => {
+                        setQuery("");
+                        setTab("all");
+                      }}
                       className={"min-h-[44px] " + focus}
                       style={{ ...ring, borderRadius: R }}
                     >
@@ -350,7 +421,9 @@ export default function Screen() {
                   <li
                     key={b.id}
                     className={b.id === newId ? "b2-row-in py-4" : "py-4"}
-                    onKeyDown={(e) => { if (e.key === "Escape") setConfirmId(null); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setConfirmId(null);
+                    }}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex min-w-0 items-start gap-4">
@@ -366,9 +439,18 @@ export default function Screen() {
                           }}
                         />
                         <div className="min-w-0">
-                          <h3 className="font-medium" style={{ fontSize: 16 }}>{b.title}</h3>
+                          <h3 className="font-medium" style={{ fontSize: 16 }}>
+                            {b.title}
+                          </h3>
                           <p style={{ fontSize: 14, color: MUTED }}>{b.author}</p>
-                          <p className="mt-1" style={{ fontSize: 13, color: MUTED, fontVariantNumeric: "tabular-nums" }}>
+                          <p
+                            className="mt-1"
+                            style={{
+                              fontSize: 13,
+                              color: MUTED,
+                              fontVariantNumeric: "tabular-nums",
+                            }}
+                          >
                             Added {b.added}
                           </p>
                         </div>
@@ -376,13 +458,21 @@ export default function Screen() {
 
                       <div className="flex flex-wrap items-center gap-2 pl-12 sm:pl-0">
                         {b.is_read ? (
-                          <Badge className="rounded-full" style={{ backgroundColor: FG, color: BG, fontSize: 13 }}>
+                          <Badge
+                            className="rounded-full"
+                            style={{ backgroundColor: FG, color: BG, fontSize: 13 }}
+                          >
                             <Check size={12} aria-hidden="true" /> Read
                           </Badge>
                         ) : (
                           <Badge
                             className="rounded-full"
-                            style={{ backgroundColor: "transparent", color: MUTED, border: "1px solid " + LINE, fontSize: 13 }}
+                            style={{
+                              backgroundColor: "transparent",
+                              color: MUTED,
+                              border: "1px solid " + LINE,
+                              fontSize: 13,
+                            }}
                           >
                             Not read
                           </Badge>
@@ -450,8 +540,8 @@ export default function Screen() {
 
         <footer className="mt-10 border-t pt-6" style={{ borderColor: LINE }}>
           <p style={{ fontSize: 13, color: MUTED }}>
-            book2 react express. Only you can open {SHELF.name}. A shelf or book that belongs to someone else comes back
-            as not found.
+            book2 react express. Only you can open {SHELF.name}. A shelf or book that belongs to
+            someone else comes back as not found.
           </p>
         </footer>
       </div>

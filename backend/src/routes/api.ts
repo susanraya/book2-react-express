@@ -13,24 +13,13 @@ import { notImplemented } from "../stubs.js";
 
 export const router = Router();
 
-/** Create an account with email and password; returns an opaque session token on success. */
-registry.registerPath({
-  method: "post",
-  path: "/auth/signup",
-  operationId: "post_auth_signup",
-  summary: "Create an account with email and password; returns an opaque session token on success.",
-  responses: stubResponses,
-});
-router.post("/auth/signup", (_req, res) => {
-  res.json(notImplemented("POST /auth/signup"));
-});
-
 /** Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message. */
 registry.registerPath({
   method: "post",
   path: "/auth/signin",
   operationId: "post_auth_signin",
-  summary: "Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message.",
+  summary:
+    "Sign in with email and password; returns an opaque session token. Invalid credentials return one generic message.",
   responses: stubResponses,
 });
 router.post("/auth/signin", (_req, res) => {
@@ -54,7 +43,8 @@ registry.registerPath({
   method: "get",
   path: "/auth/me",
   operationId: "get_auth_me",
-  summary: "Return the current signed-in user if the token is valid, so the SPA can restore session state.",
+  summary:
+    "Return the current signed-in user if the token is valid, so the SPA can restore session state.",
   responses: stubResponses,
 });
 router.get("/auth/me", (_req, res) => {
@@ -90,7 +80,8 @@ registry.registerPath({
   method: "delete",
   path: "/shelves/:shelfId",
   operationId: "delete_shelves_shelfid",
-  summary: "Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found.",
+  summary:
+    "Delete a shelf the user owns; its books are cascade-deleted. Another user's shelf is not found.",
   responses: stubResponses,
 });
 router.delete("/shelves/:shelfId", (_req, res) => {
@@ -102,7 +93,8 @@ registry.registerPath({
   method: "get",
   path: "/shelves/:shelfId/books",
   operationId: "get_shelves_shelfid_books",
-  summary: "List books on a shelf the user owns, newest-first, with title, author, and read status.",
+  summary:
+    "List books on a shelf the user owns, newest-first, with title, author, and read status.",
   responses: stubResponses,
 });
 router.get("/shelves/:shelfId/books", (_req, res) => {
@@ -114,7 +106,8 @@ registry.registerPath({
   method: "post",
   path: "/shelves/:shelfId/books",
   operationId: "post_shelves_shelfid_books",
-  summary: "Add a book with required title and author; starts not-read. Rejected when the shelf is full.",
+  summary:
+    "Add a book with required title and author; starts not-read. Rejected when the shelf is full.",
   responses: stubResponses,
 });
 router.post("/shelves/:shelfId/books", (_req, res) => {

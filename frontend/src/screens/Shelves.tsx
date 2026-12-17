@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Separator, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Plus, Check, X, ChevronRight, Trash, AlertCircle, CheckCircle } = Icons;
 
 const MAX_NAME = 100;
@@ -99,7 +98,12 @@ export default function Screen() {
       setNameError("“" + value + "” is taken. You already have a shelf with that name.");
       return;
     }
-    const shelf = { id: "sh_" + Math.floor(Math.random() * 9000 + 1000), name: value, books: 0, created: "Today" };
+    const shelf = {
+      id: "sh_" + Math.floor(Math.random() * 9000 + 1000),
+      name: value,
+      books: 0,
+      created: "Today",
+    };
     setShelves([shelf, ...shelves]);
     setAddedId(shelf.id);
     setName("");
@@ -114,7 +118,7 @@ export default function Screen() {
     setNote(
       shelf.books === 0
         ? "Deleted “" + shelf.name + "”. It held no books."
-        : "Deleted “" + shelf.name + "” and the " + shelf.books + " books on it."
+        : "Deleted “" + shelf.name + "” and the " + shelf.books + " books on it.",
     );
   };
 
@@ -194,14 +198,22 @@ export default function Screen() {
       ) : null}
 
       <section aria-labelledby="new-shelf-heading" className="mb-10 p-6" style={panel}>
-        <h2 id="new-shelf-heading" className="text-[21px]" style={{ fontFamily: brand.fontHeading }}>
+        <h2
+          id="new-shelf-heading"
+          className="text-[21px]"
+          style={{ fontFamily: brand.fontHeading }}
+        >
           Name a new shelf
         </h2>
         <p className="mt-1 text-[14px] leading-6" style={{ color: muted }}>
           Group books however suits you: by genre, by year, or by who lent them to you.
         </p>
 
-        <form onSubmit={createShelf} noValidate className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+        <form
+          onSubmit={createShelf}
+          noValidate
+          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start"
+        >
           <div className="flex-1">
             <Label htmlFor="shelf-name" className="text-[13px]">
               Shelf name
@@ -242,7 +254,10 @@ export default function Screen() {
               </div>
               <span
                 className="text-[13px]"
-                style={{ color: name.length > MAX_NAME ? brand.primaryColor : muted, fontVariantNumeric: "tabular-nums" }}
+                style={{
+                  color: name.length > MAX_NAME ? brand.primaryColor : muted,
+                  fontVariantNumeric: "tabular-nums",
+                }}
               >
                 {name.length}/{MAX_NAME}
               </span>
@@ -269,13 +284,21 @@ export default function Screen() {
       <section aria-labelledby="shelves-heading">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 id="shelves-heading" className="text-[21px]" style={{ fontFamily: brand.fontHeading }}>
+            <h2
+              id="shelves-heading"
+              className="text-[21px]"
+              style={{ fontFamily: brand.fontHeading }}
+            >
               Your shelves
             </h2>
-            <p className="mt-1 text-[13px]" style={{ color: muted, fontVariantNumeric: "tabular-nums" }}>
+            <p
+              className="mt-1 text-[13px]"
+              style={{ color: muted, fontVariantNumeric: "tabular-nums" }}
+            >
               {q
                 ? filtered.length + " of " + shelves.length + " shelves match"
-                : shelves.length + (shelves.length === 1 ? " shelf, newest first" : " shelves, newest first")}
+                : shelves.length +
+                  (shelves.length === 1 ? " shelf, newest first" : " shelves, newest first")}
             </p>
           </div>
           {shelves.length > 2 ? (
@@ -325,10 +348,19 @@ export default function Screen() {
             <ul className="divide-y" style={{ borderColor: hair }}>
               {[0, 1, 2, 3].map((i) => (
                 <li key={i} className="flex items-center gap-4 px-4 py-4">
-                  <span className="hidden h-7 w-[88px] animate-pulse sm:block" style={{ backgroundColor: tint(8) }} />
+                  <span
+                    className="hidden h-7 w-[88px] animate-pulse sm:block"
+                    style={{ backgroundColor: tint(8) }}
+                  />
                   <span className="flex-1">
-                    <span className="block h-4 w-48 animate-pulse" style={{ backgroundColor: tint(10) }} />
-                    <span className="mt-2 block h-3 w-32 animate-pulse" style={{ backgroundColor: tint(6) }} />
+                    <span
+                      className="block h-4 w-48 animate-pulse"
+                      style={{ backgroundColor: tint(10) }}
+                    />
+                    <span
+                      className="mt-2 block h-3 w-32 animate-pulse"
+                      style={{ backgroundColor: tint(6) }}
+                    />
                   </span>
                   <span className="h-3 w-16 animate-pulse" style={{ backgroundColor: tint(6) }} />
                 </li>
@@ -343,7 +375,12 @@ export default function Screen() {
                   <Button
                     className="fr"
                     onClick={() => nameRef.current && nameRef.current.focus()}
-                    style={{ backgroundColor: brand.primaryColor, color: brand.backgroundColor, borderRadius: "6px", minHeight: 44 }}
+                    style={{
+                      backgroundColor: brand.primaryColor,
+                      color: brand.backgroundColor,
+                      borderRadius: "6px",
+                      minHeight: 44,
+                    }}
                   >
                     Name your first shelf
                   </Button>
@@ -354,9 +391,18 @@ export default function Screen() {
             <div className="py-10">
               <Empty
                 title={"No shelf called “" + query.trim() + "”"}
-                description={"Check the spelling, or clear the search to see all " + shelves.length + " shelves."}
+                description={
+                  "Check the spelling, or clear the search to see all " +
+                  shelves.length +
+                  " shelves."
+                }
                 action={
-                  <Button variant="secondary" className="fr" onClick={() => setQuery("")} style={{ borderRadius: "6px", minHeight: 44 }}>
+                  <Button
+                    variant="secondary"
+                    className="fr"
+                    onClick={() => setQuery("")}
+                    style={{ borderRadius: "6px", minHeight: 44 }}
+                  >
                     Clear search
                   </Button>
                 }
@@ -381,7 +427,10 @@ export default function Screen() {
                     >
                       <Spines count={shelf.books} />
                       <span className="min-w-0">
-                        <span className="block truncate text-[21px] leading-7" style={{ fontFamily: brand.fontHeading }}>
+                        <span
+                          className="block truncate text-[21px] leading-7"
+                          style={{ fontFamily: brand.fontHeading }}
+                        >
                           {shelf.name}
                         </span>
                         <span className="mt-[2px] block text-[13px]" style={{ color: muted }}>
@@ -406,7 +455,12 @@ export default function Screen() {
                       <Trash size={14} aria-hidden="true" />
                       <span className="hidden sm:inline">Delete</span>
                     </Button>
-                    <ChevronRight size={16} aria-hidden="true" style={{ color: muted }} className="hidden md:block" />
+                    <ChevronRight
+                      size={16}
+                      aria-hidden="true"
+                      style={{ color: muted }}
+                      className="hidden md:block"
+                    />
                   </div>
 
                   {confirmId === shelf.id ? (
@@ -460,8 +514,8 @@ export default function Screen() {
       <footer className="mt-10">
         <Separator />
         <p className="pt-4 text-[13px] leading-6" style={{ color: muted }}>
-          book2 react express. Shelves and books belong to your account alone, and the app is free to
-          use with no billing.
+          book2 react express. Shelves and books belong to your account alone, and the app is free
+          to use with no billing.
         </p>
       </footer>
     </div>

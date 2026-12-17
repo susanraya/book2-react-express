@@ -1,25 +1,19 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { setSessionToken } from "@/lib/api";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Input, Label } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check, ChevronRight, AlertCircle, CheckCircle } = Icons;
 
 const PRODUCT = "book2 react express";
-
-// Emails that already have an account, for the duplicate-email path.
-const REGISTERED_EMAILS = [
-  "mara.lindqvist@fastmail.com",
-  "theo.okafor@hey.com",
-  "rosa.benitez@proton.me",
-];
 
 // Book spines standing on a shelf: the signature mark of this app.
 const SPINES = [
@@ -63,16 +57,22 @@ export default function Screen() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [errors, setErrors] = React.useState({});
   const [takenEmail, setTakenEmail] = React.useState(null);
+  const [formError, setFormError] = React.useState(null);
   const [status, setStatus] = React.useState("idle"); // idle | submitting | done
   const emailRef = React.useRef(null);
   const passwordRef = React.useRef(null);
-  const timerRef = React.useRef(null);
+  const mountedRef = React.useRef(true);
 
-  React.useEffect(() => () => clearTimeout(timerRef.current), []);
+  React.useEffect(
+    () => () => {
+      mountedRef.current = false;
+    },
+    [],
+  );
 
   const busy = status === "submitting";
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (busy) return;
 
@@ -85,11 +85,10 @@ export default function Screen() {
     }
     if (!password) {
       next.password = "Choose a password to keep your shelves private.";
-    } else if (password.length < 8) {
-      next.password = "Use 8 characters or more.";
     }
 
     setTakenEmail(null);
+    setFormError(null);
     setErrors(next);
 
     if (Object.keys(next).length > 0) {
@@ -99,15 +98,26 @@ export default function Screen() {
     }
 
     setStatus("submitting");
-    timerRef.current = setTimeout(() => {
-      if (REGISTERED_EMAILS.indexOf(trimmed) !== -1) {
-        setStatus("idle");
+
+    const { data, error } = await api.POST("/auth/signup", {
+      body: { email: trimmed, password },
+    });
+
+    if (!mountedRef.current) return;
+
+    if (error) {
+      setStatus("idle");
+      if (error.code === "EMAIL_ALREADY_REGISTERED") {
         setTakenEmail(trimmed);
         if (emailRef.current) emailRef.current.focus();
-        return;
+      } else {
+        setFormError(error.message || "Check the email and password and try again.");
       }
-      setStatus("done");
-    }, 900);
+      return;
+    }
+
+    setSessionToken(data.token);
+    setStatus("done");
   }
 
   const longEnough = password.length >= 8;
@@ -186,16 +196,23 @@ export default function Screen() {
           >
             Start a bookshelf that is only yours
           </h1>
-          <p className="mt-3 max-w-[46ch]" style={{ fontSize: "16px", lineHeight: 1.55, color: MUTED }}>
-            An email and a password is all it takes. You are signed in the moment the
-            account is made, and your first shelf is one step after that.
+          <p
+            className="mt-3 max-w-[46ch]"
+            style={{ fontSize: "16px", lineHeight: 1.55, color: MUTED }}
+          >
+            An email and a password is all it takes. You are signed in the moment the account is
+            made, and your first shelf is one step after that.
           </p>
 
           {status === "done" ? (
             <section
               aria-live="polite"
               className="b2-enter mt-6 p-6"
-              style={{ border: `1px solid ${HAIRLINE}`, borderRadius: "6px", backgroundColor: SURFACE }}
+              style={{
+                border: `1px solid ${HAIRLINE}`,
+                borderRadius: "6px",
+                backgroundColor: SURFACE,
+              }}
             >
               <h2
                 className="flex items-center gap-2"
@@ -234,7 +251,11 @@ export default function Screen() {
                 <div
                   role="alert"
                   className="b2-enter mb-4 flex gap-3 p-4"
-                  style={{ border: `1px solid ${INK}`, borderRadius: "6px", backgroundColor: SURFACE }}
+                  style={{
+                    border: `1px solid ${INK}`,
+                    borderRadius: "6px",
+                    backgroundColor: SURFACE,
+                  }}
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <div>
@@ -242,8 +263,7 @@ export default function Screen() {
                       {takenEmail} is already registered.
                     </p>
                     <p className="mt-1" style={{ fontSize: "13px", lineHeight: 1.5, color: MUTED }}>
-                      Sign in with that email, or use another one here. Nothing you typed
-                      was lost.
+                      Sign in with that email, or use another one here. Nothing you typed was lost.
                     </p>
                     <button
                       type="button"
@@ -254,6 +274,21 @@ export default function Screen() {
                       Go to sign in
                     </button>
                   </div>
+                </div>
+              )}
+
+              {formError && !takenEmail && (
+                <div
+                  role="alert"
+                  className="b2-enter mb-4 flex gap-3 p-4"
+                  style={{
+                    border: `1px solid ${INK}`,
+                    borderRadius: "6px",
+                    backgroundColor: SURFACE,
+                  }}
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p style={{ fontSize: "14px", lineHeight: 1.5 }}>{formError}</p>
                 </div>
               )}
 

@@ -1,0 +1,47 @@
+/**
+ * Request and response schemas for the API's endpoints.
+ *
+ * Each schema is a zod schema named for the OpenAPI document (`.openapi("Name")`),
+ * exported together with its inferred type. The frontend's generated client, and the
+ * Test Writer's tests, are built from these shapes.
+ */
+import { extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";
+import { z } from "zod";
+
+extendZodWithOpenApi(z);
+
+/** The body of every error response, whatever the endpoint. */
+export const ApiErrorOut = z
+  .object({
+    code: z.string().openapi({ example: "VALIDATION_ERROR" }),
+    message: z.string().openapi({ example: "email is required" }),
+  })
+  .openapi("ApiErrorOut");
+export type ApiErrorOut = z.infer<typeof ApiErrorOut>;
+
+/** The signed-in user, as returned by auth endpoints. Never carries the password. */
+export const UserOut = z
+  .object({
+    id: z.string().openapi({ example: "f3b1c2d4-0000-4000-8000-000000000000" }),
+    email: z.string().email().openapi({ example: "alice@example.com" }),
+  })
+  .openapi("UserOut");
+export type UserOut = z.infer<typeof UserOut>;
+
+/** POST /auth/signup request body. */
+export const SignupIn = z
+  .object({
+    email: z.string().email().openapi({ example: "alice@example.com" }),
+    password: z.string().min(1).openapi({ example: "P@ssw0rd!" }),
+  })
+  .openapi("SignupIn");
+export type SignupIn = z.infer<typeof SignupIn>;
+
+/** POST /auth/signup success response: the opaque session token and the new user. */
+export const SignupOut = z
+  .object({
+    token: z.string().openapi({ example: "opaque-session-token" }),
+    user: UserOut,
+  })
+  .openapi("SignupOut");
+export type SignupOut = z.infer<typeof SignupOut>;
