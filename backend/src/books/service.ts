@@ -10,9 +10,17 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { type BookIn, type BookOut, type BooksOut } from "../api-models.js";
 import { db } from "../db.js";
-import { ERR_SHELF_FULL } from "../errors.js";
+import { ERR_BOOK_NOT_FOUND, ERR_SHELF_FULL } from "../errors.js";
 import { books, shelves } from "../schema.js";
 import { ShelfNotFoundError } from "../shelves/service.js";
+
+/** Thrown by `toggleRead` when no book with this id is owned by the signed-in user. */
+export class BookNotFoundError extends Error {
+  constructor() {
+    super(ERR_BOOK_NOT_FOUND.message);
+    this.name = "BookNotFoundError";
+  }
+}
 
 /** The most books a shelf may hold (AC-026); defaults to 50 when unset. */
 function maxBooksPerShelf(): number {
@@ -86,4 +94,33 @@ export async function listBooks(userId: string, shelfId: string): Promise<BooksO
     .orderBy(desc(books.addedOrder));
 
   return { books: rows };
+}
+
+/**
+ * Toggles a book's read status (AC-029 / AC-030): a not-read book becomes read and a
+ * read book becomes not-read. Throws BookNotFoundError when no book with this id is
+ * owned by the signed-in user (its shelf belongs to someone else, or the id is unknown).
+ */
+export async function toggleRead(userId: string, bookId: string): Promise<BookOut> {
+  const database = await db();
+
+  const existing = await database
+    .select({ id: books.id, read: books.read })
+    .from(books)
+    .innerJoin(shelves, eq(books.shelfId, shelves.id))
+    .where(and(eq(books.id, bookId), eq(shelves.userId, userId)))
+    .limit(1);
+
+  const current = existing[0];
+  if (!current) {
+    throw new BookNotFoundError();
+  }
+
+  const [updated] = await database
+    .update(books)
+    .set({ read: !current.read })
+    .where(eq(books.id, bookId))
+    .returning({ id: books.id, title: books.title, author: books.author, read: books.read });
+
+  return updated;
 }

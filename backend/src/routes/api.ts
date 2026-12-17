@@ -30,8 +30,15 @@ import {
   UnauthenticatedError,
   userIdForToken,
 } from "../auth/service.js";
-import { addBook, listBooks, ShelfFullError } from "../books/service.js";
 import {
+  addBook,
+  BookNotFoundError,
+  listBooks,
+  ShelfFullError,
+  toggleRead,
+} from "../books/service.js";
+import {
+  ERR_BOOK_NOT_FOUND,
   ERR_INVALID_CREDENTIALS,
   ERR_SHELF_FULL,
   ERR_SHELF_NAME_TAKEN,
@@ -403,11 +410,39 @@ registry.registerPath({
   path: "/books/:bookId",
   operationId: "patch_books_bookid",
   summary: "Toggle a book's read status. Another user's book is not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The book, with its new read status",
+      content: { "application/json": { schema: BookOut } },
+    },
+    401: {
+      description: ERR_UNAUTHENTICATED.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+    404: {
+      description: ERR_BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ApiErrorOut } },
+    },
+  },
 });
 router.patch("/books/:bookId", (req, res) => {
-  if (!requireSession(req, res)) return;
-  res.json(notImplemented("PATCH /books/:bookId"));
+  const userId = requireSession(req, res);
+  if (!userId) return;
+
+  toggleRead(userId, req.params.bookId)
+    .then((book) => {
+      res.status(200).json(book);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof BookNotFoundError) {
+        res.status(ERR_BOOK_NOT_FOUND.status).json({
+          code: ERR_BOOK_NOT_FOUND.code,
+          message: error.message,
+        });
+        return;
+      }
+      throw error;
+    });
 });
 
 /** Delete a book the user owns so it no longer appears. Another user's book is not found. */

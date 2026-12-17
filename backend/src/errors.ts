@@ -40,6 +40,13 @@ export const ERR_SHELF_NAME_TAKEN = {
   message: "A shelf with this name already exists",
 } as const;
 
+/** PATCH /books/:bookId: no book with this id is owned by the signed-in user. */
+export const ERR_BOOK_NOT_FOUND = {
+  status: 404,
+  code: "BOOK_NOT_FOUND",
+  message: "Book not found",
+} as const;
+
 /** DELETE /shelves/:shelfId: no shelf with this id is owned by the signed-in user. */
 export const ERR_SHELF_NOT_FOUND = {
   status: 404,

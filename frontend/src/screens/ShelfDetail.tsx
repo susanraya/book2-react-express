@@ -115,9 +115,16 @@ export default function Screen() {
     setMessage("Added " + data.title + " to " + SHELF.name + ".");
   };
 
-  const toggle = (b) => {
-    setBooks(books.map((x) => (x.id === b.id ? { ...x, is_read: !x.is_read } : x)));
-    setMessage(b.title + " is now marked " + (b.is_read ? "not read" : "read") + ".");
+  // AC-029, AC-030: the book's read status only flips once PATCH /books/:bookId confirms
+  // it, and the message names the status the server actually returned.
+  const toggle = async (b) => {
+    const { data, error } = await api.PATCH(`/books/${b.id}` as never);
+    if (error) {
+      setMessage("Could not update " + b.title + ". Please try again.");
+      return;
+    }
+    setBooks(books.map((x) => (x.id === b.id ? { ...x, is_read: data.read } : x)));
+    setMessage(data.title + " is now marked " + (data.read ? "read" : "not read") + ".");
   };
 
   const remove = (b) => {

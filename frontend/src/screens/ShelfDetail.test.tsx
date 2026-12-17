@@ -6,7 +6,7 @@ import Screen from "./ShelfDetail";
 import { api } from "@/api/client";
 
 vi.mock("@/api/client", () => ({
-  api: { GET: vi.fn(), POST: vi.fn() },
+  api: { GET: vi.fn(), POST: vi.fn(), PATCH: vi.fn() },
 }));
 
 const navigateMock = vi.fn();
@@ -36,6 +36,7 @@ describe("Shelf screen - books list", () => {
   beforeEach(() => {
     vi.mocked(api.GET).mockReset();
     vi.mocked(api.POST).mockReset();
+    vi.mocked(api.PATCH).mockReset();
   });
 
   it("[AC-027] lists the shelf's books newest-first with title, author, and read status", async () => {
@@ -85,6 +86,59 @@ describe("Shelf screen - books list", () => {
         "Add the first one with its title and author. Every book starts as not read, and you can change that any time.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Shelf screen - toggle read status", () => {
+  beforeEach(() => {
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { books: DEFAULT_BOOKS },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+  });
+
+  it("[AC-029] marks a not-read book read and shows the new status", async () => {
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk_91", title: "Orbital", author: "Samantha Harvey", read: true },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    renderScreen();
+    await screen.findByText("Orbital");
+
+    const orbitalItem = screen.getByText("Orbital").closest("li") as HTMLElement;
+    expect(within(orbitalItem).getByText("Not read")).toBeInTheDocument();
+
+    fireEvent.click(within(orbitalItem).getByRole("button", { name: "Mark as read" }));
+
+    expect(api.PATCH).toHaveBeenCalledWith("/books/bk_91");
+    await within(orbitalItem).findByText("Read");
+    expect(await screen.findByText("Orbital is now marked read.")).toBeInTheDocument();
+  });
+
+  it("[AC-030] marks a read book not-read and shows the new status", async () => {
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk_88", title: "The Bee Sting", author: "Paul Murray", read: false },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    renderScreen();
+    await screen.findByText("Orbital");
+
+    const beeStingItem = screen.getByText("The Bee Sting").closest("li") as HTMLElement;
+    expect(within(beeStingItem).getByText("Read")).toBeInTheDocument();
+
+    fireEvent.click(within(beeStingItem).getByRole("button", { name: "Mark as not read" }));
+
+    expect(api.PATCH).toHaveBeenCalledWith("/books/bk_88");
+    await within(beeStingItem).findByText("Not read");
+    expect(await screen.findByText("The Bee Sting is now marked not read.")).toBeInTheDocument();
   });
 });
 
